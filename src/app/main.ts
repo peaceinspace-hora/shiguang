@@ -1,0 +1,259 @@
+import './app.css'
+import { Catalog } from '../core/catalog'
+import { DailyService, webLocks } from '../core/daily'
+import { migrateLegacyDemo } from '../core/legacy'
+import type { Card, CardId, PublishedCards } from '../core/types'
+import { RARITIES, TOTAL_CARDS } from '../core/types'
+import { getCardArt, loadManifest, thumbUrl, backUrl, renderCard, type ArtManifest, type RenderHandle } from '../render'
+import { createDeck, DECK_SLOTS } from './deck'
+import { drawSky } from './sky'
+import { createSound } from './sound'
+
+const $ = <T extends HTMLElement>(q: string) => document.querySelector(q) as T
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+const ASSET_BASE = (import.meta.env.VITE_ART_BASE as string | undefined) ?? './art/'
+
+/** 以 DOM API 建立元素（文字一律用 textContent，不拼 HTML，避免卡片文字被當成標籤）。 */
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<Record<string, string>> = {}, ...kids: Array<Node | string>): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag)
+  for (const [k, v] of Object.entries(props)) if (v !== undefined) e.setAttribute(k, v)
+  e.append(...kids)
+  return e
+}
+
+async function loadPublished(): Promise<PublishedCards> {
+  const r = await fetch('data/cards.json', { cache: 'no-cache' })
+  if (!r.ok) throw new Error(`卡片資料載入失敗（${r.status}）。請先執行 npm run data`)
+  return (await r.json()) as PublishedCards
+}
+
+async function boot() {
+  let published: PublishedCards
+  try { published = await loadPublished() } catch (e) {
+    $('#hint').textContent = (e as Error).message
+    return
+  }
+  const catalog = Catalog.from(published)
+  const preview = catalog.mode === 'preview'
+  const manifest: ArtManifest | null = await loadManifest(ASSET_BASE)
+
+  // 卡背圖：首頁 21 張卡背與卡面外框共用
+  const back = backUrl(ASSET_BASE, manifest)
+  if (back) document.documentElement.style.setProperty('--sg-back', `url("${back}")`)
+
+  // ---- 時鐘（預覽版可用 ?now= 或 __shiguang.setNow 模擬跨日）----
+  let nowOverride: number | null = null
+  const clock = () => nowOverride ?? Date.now()
+  const svc = new DailyService({ storage: localStorage, catalog, clock, locks: webLocks })
+  migrateLegacyDemo(localStorage, svc.load(), catalog.legacyMap)
+
+  const sound = createSound($('#sound'))
+  const modal = $<HTMLDialogElement>('#modal')
+  const draw = $<HTMLButtonElement>('#draw')
+  const rail = $('#rail')
+  let busy = false
+  let scene: RenderHandle | null = null
+  let dayTimer = 0
+
+  if (preview) {
+    const banner = $('#env-banner')
+    banner.hidden = false
+    banner.textContent = '預覽版：含未核定草稿與暫代圖，僅供內部測試，請勿公開。'
+  }
+  drawSky($('canvas.stars'))
+  let skyTimer = 0
+  addEventListener('resize', () => { clearTimeout(skyTimer); skyTimer = window.setTimeout(() => drawSky($('canvas.stars')), 200) })
+
+  // ---- 單卡展示 ----
+  function destroyScene() { scene?.destroy(); scene = null }
+  modal.addEventListener('close', () => { destroyScene(); modal.className = '' })
+
+  function show(...content: Array<Node>) {
+    destroyScene()
+    const close = h('button', { class: 'close', 'aria-label': '關閉' }, '×')
+    close.onclick = () => modal.close()
+    modal.replaceChildren(close, ...content)
+    if (!modal.open) modal.showModal()
+    modal.scrollTop = 0
+  }
+
+  function view(id: CardId, mode: 0 | 1 | 2, list?: CardId[]) {
+    const card = catalog.get(id)
+    if (!card) return
+    const tagText = ['今日的祝福', '卡面預覽', '我的收藏'][mode]
+    const stage = h('div', { class: 'stage' })
+    const flipBtn = h('button', { class: 'fliptip' }, '↻　查看背面')
+    const pauseBtn = h('button', { class: 'pauseWaves', hidden: '' }, 'Ⅱ　暫停動畫')
+    const tools = h('div', { class: 'actions' }, flipBtn, pauseBtn)
+    const nodes: Node[] = [h('div', { class: 'tag' }, tagText ?? ''), stage, tools]
+    if (mode === 0) {
+      const toAlbum = h('button', { class: 'main' }, '查看我的收藏')
+      toAlbum.onclick = () => gallery(false)
+      nodes.push(toAlbum, h('div', { class: 'note' }, '已自動收藏，明天再來領取祝福'))
+    } else {
+      const acts = h('div', { class: 'actions' })
+      if (mode === 1 && list && list.length > 1) {
+        const i = list.indexOf(id)
+        const prev = h('button', {}, '‹ 上一張'); prev.onclick = () => view(list[(i + list.length - 1) % list.length]!, 1, list)
+        const next = h('button', {}, '下一張 ›'); next.onclick = () => view(list[(i + 1) % list.length]!, 1, list)
+        acts.append(prev)
+        const back = h('button', { class: 'link' }, '返回列表'); back.onclick = () => gallery(true)
+        acts.append(back, next)
+      } else {
+        const back = h('button', { class: 'link' }, '返回列表'); back.onclick = () => gallery(mode === 1)
+        acts.append(back)
+      }
+      nodes.push(acts)
+    }
+    show(...nodes)
+    modal.className = 'display'
+    scene = renderCard(stage, card, {
+      manifest, assetBase: ASSET_BASE, showStatus: preview, reducedMotion: reduced,
+      onFlip: (face) => { flipBtn.textContent = face === 'back' ? '↻　回到正面' : '↻　查看背面' },
+    })
+    const mine = scene
+    flipBtn.onclick = () => mine.flip()
+    const art = getCardArt(manifest, id)
+    if (art?.motion && art.motion.kind !== 'none' && !reduced) {
+      pauseBtn.hidden = false
+      pauseBtn.onclick = () => {
+        if (mine.paused) { mine.resume(); pauseBtn.textContent = 'Ⅱ　暫停動畫' } else { mine.pause(); pauseBtn.textContent = '▷　播放動畫' }
+      }
+    }
+  }
+
+  // ---- 收藏 / 預覽列表 ----
+  function gallery(pre: boolean) {
+    if (busy) return
+    refresh()
+    const ids = pre ? previewIds() : svc.visibleOwned()
+    const grid = h('div', { class: 'grid' })
+    for (const id of ids) {
+      const c = catalog.get(id)
+      if (!c) continue
+      const t = thumbUrl(ASSET_BASE, manifest, id)
+      const img = h('img', { class: 'thumb', alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' })
+      if (t) { img.src = t; img.onerror = () => { img.removeAttribute('src') } }
+      const b = h('button', { 'data-card-id': id }, img, c.title, h('small', {}, c.rarity))
+      b.onclick = () => view(id, pre ? 1 : 2, pre ? ids : undefined)
+      grid.append(b)
+    }
+    const intro = pre
+      ? '點選卡片欣賞效果，預覽不消耗抽卡機會'
+      : ids.length ? `已收藏 ${ids.length} / ${TOTAL_CARDS}　·　目前開放 ${catalog.size} 張` : '還沒有收藏。讀完 10 章後，來抽第一張卡吧！'
+    const other = h('button', { class: 'link' }, pre ? '返回選卡' : '預覽四種稀有度')
+    other.onclick = () => (pre ? modal.close() : gallery(true))
+    const nodes: Node[] = [
+      h('div', { class: 'tag' }, 'GRACE COLLECTION'), h('h2', {}, pre ? '卡面預覽' : '我的收藏'), h('p', {}, intro),
+      h('p', { class: 'collectionInfo' }, '收藏只計一次，全套 366 張，經典金繪・繁體和合本。'), grid,
+    ]
+    if (!pre ? hasPreview() : true) nodes.push(other)
+    show(...nodes)
+    modal.className = ''
+  }
+  /** 預覽：每種稀有度取第一張（目錄內有的才列）。正式版只會看到已核定卡。 */
+  function previewIds(): CardId[] {
+    return RARITIES.flatMap((r) => { const c = catalog.all().find((x) => x.rarity === r); return c ? [c.cardId] : [] })
+  }
+  const hasPreview = () => previewIds().length > 0
+
+  // ---- 每日抽卡 ----
+  function refresh() {
+    const claimed = svc.claimedToday()
+    const visible = claimed !== null && catalog.has(claimed)
+    $('#count').textContent = `${svc.visibleOwned().length} / ${TOTAL_CARDS}`
+    $('#preview-link').hidden = !hasPreview()
+    let label = '我已讀完 10 章'
+    let icon = true
+    let hint = `讀完 10 章，從 ${DECK_SLOTS} 張卡背中選一張`
+    let note = '每天限抽一張　·　台灣時間午夜更新'
+    draw.disabled = false
+    if (catalog.size === 0) {
+      label = '尚無核定卡片'; icon = false; draw.disabled = true
+      hint = '目前沒有教會核定、可公開的卡片。核定後即可開始。'
+      note = '卡片須經教會審稿核定才會發布'
+    } else if (claimed && visible) {
+      label = '重看今日抽卡'; icon = false; hint = '今天已抽過，重播會顯示同一張卡'; note = '今日已領取　·　台灣時間午夜更新'
+    } else if (claimed) {
+      label = '今日已領取'; icon = false; draw.disabled = true; hint = '今天已領取過了，明天再來'; note = '台灣時間午夜更新'
+    }
+    draw.textContent = ''
+    if (icon) draw.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>')
+    draw.append(label)
+    $('#hint').textContent = hint
+    $('#note').textContent = note
+    scheduleDayChange()
+  }
+  /** 台北午夜自動換日（也在回到頁面、跨分頁寫入時重新檢查）。 */
+  function scheduleDayChange() {
+    clearTimeout(dayTimer)
+    dayTimer = window.setTimeout(() => refresh(), Math.min(svc.msUntilNextDay() + 500, 2 ** 31 - 1))
+  }
+
+  const deck = createDeck({
+    rail, counter: $('#deck-counter'), reduced, isBusy: () => busy, onActivate: () => draw.click(),
+    onMove: (slot) => sound.tone(430 + (slot % 4) * 36),
+  })
+  $('#prev').onclick = () => deck.move(-1)
+  $('#next').onclick = () => deck.move(1)
+
+  draw.onclick = async () => {
+    if (busy || draw.disabled) return
+    deck.settle()
+    refresh()
+    const today = svc.claimedToday()
+    if (today && catalog.has(today)) return play(today)
+    await svc.confirmReading() // 模擬「已讀完 10 章」確認；正式版改由伺服器端確認來源提供
+    const reveal = h('button', { class: 'main', id: 'reveal' }, '✦　翻開這張卡　✦')
+    reveal.onclick = () => void claim()
+    const again = h('button', { class: 'link' }, '重新選卡'); again.onclick = () => modal.close()
+    show(
+      h('div', { class: 'tag' }, 'DAILY GRACE'), h('h2', {}, '今日讀經完成'),
+      h('p', {}, `你選了第 ${deck.selected() + 1} 張卡。今天只能抽一次。`), h('br'), h('br'), reveal, again,
+    )
+    modal.className = ''
+  }
+
+  async function claim() {
+    if (busy) return
+    const r = await svc.claimToday() // 冪等：連點、重整、多分頁都只會領一張
+    refresh()
+    switch (r.status) {
+      case 'claimed': case 'already': modal.close(); play(r.cardId); break
+      case 'storage-error': $('#note').textContent = '瀏覽器無法保存紀錄，今日卡片未領取'; modal.close(); break
+      case 'empty-pool': modal.close(); break
+      case 'needs-confirmation': modal.close(); break
+    }
+  }
+
+  function play(id: CardId) {
+    busy = true
+    rail.classList.add('opening');
+    [392, 494, 587, 784, 988, 1175].forEach((f, j) => sound.tone(f, j * 0.13))
+    setTimeout(() => { busy = false; rail.classList.remove('opening'); refresh(); view(id, 0) }, reduced ? 0 : 1000)
+  }
+
+  $('#album').addEventListener('click', () => gallery(false))
+  $('#preview-link').addEventListener('click', () => gallery(true))
+  addEventListener('focus', refresh)
+  addEventListener('storage', refresh)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() })
+  refresh()
+
+  // ---- 預覽版除錯鉤子（正式版不提供）----
+  if (preview) {
+    const q = new URLSearchParams(location.search).get('now')
+    if (q && !Number.isNaN(Date.parse(q))) nowOverride = Date.parse(q)
+    ;(window as unknown as Record<string, unknown>).__shiguang = {
+      svc, catalog, manifest,
+      setNow(v: string | number | null) { nowOverride = v === null ? null : typeof v === 'number' ? v : Date.parse(v); refresh() },
+      resetState() { localStorage.clear(); location.reload() },
+      get activeScene() { return scene },
+      view: (id: CardId) => view(id, 1),
+      refresh,
+    }
+  }
+}
+
+void boot()
+export type { Card }

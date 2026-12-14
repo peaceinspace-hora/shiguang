@@ -42,8 +42,8 @@ const cards: Card[] = data.cards
 const out: PublishedCards = {
   schemaVersion: 1, mode, builtAt: new Date().toISOString(), source: path.basename(source), cards, legacyMap,
 }
-const dest = path.join(root, 'public/data/cards.json')
+const dest = argValue('--out') ? path.resolve(argValue('--out') as string) : path.join(root, 'public/data/cards.json')
 fs.mkdirSync(path.dirname(dest), { recursive: true })
 fs.writeFileSync(dest, JSON.stringify(out, null, 1) + '\n')
-console.log(`✓ ${mode}：${cards.length}/${data.cards.length} 張 ← ${path.basename(source)} → public/data/cards.json`)
+console.log(`✓ ${mode}：${cards.length}/${data.cards.length} 張 ← ${path.basename(source)} → ${path.relative(root, dest)}`)
 if (mode === 'production' && cards.length === 0) console.log('  （注意：目前沒有任何 approved 卡，正式版將顯示「尚無核定卡片」）')

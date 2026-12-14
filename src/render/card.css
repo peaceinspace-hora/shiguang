@@ -1,0 +1,219 @@
+/* 經典金繪卡面（classic）。由舊 Demo 的 classic 規則整理而成，只保留本期需要的部分，並改為 sg- 前綴。
+   尺寸以卡片寬度為基準（container query 單位 cqw），不依賴全域變數。 */
+
+.sg-scene {
+  --sg-w: min(40svh, 80vw, 416px);
+  --sg-serif: "Songti TC", "Noto Serif TC", "Noto Serif CJK TC", PMingLiU, serif;
+  --sg-back: none;
+  width: var(--sg-w);
+  aspect-ratio: .628;
+  margin: 0 auto;
+  perspective: 1100px;
+  position: relative;
+  outline-offset: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+  color: #fff1cf;
+  font: 15px "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", sans-serif;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.sg-scene *, .sg-scene *::before, .sg-scene *::after { box-sizing: border-box }
+.sg-spin, .sg-tilt, .sg-plane, .sg-rev, .sg-depth, .sg-relief, .sg-crystal {
+  position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none;
+}
+.sg-spin { transition: transform 1.55s cubic-bezier(.4, .04, .16, 1.03) }
+.sg-tilt { transition: transform .22s ease-out }
+.sg-plane, .sg-rev, .sg-depth, .sg-relief, .sg-crystal { backface-visibility: hidden }
+
+/* ---- 卡面（正面）：卡背圖的外圈同時是金色卡框 ---- */
+.sg-card {
+  position: absolute; inset: 0;
+  transform: translateZ(2px);
+  backface-visibility: hidden;
+  border-radius: 4%;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  background: var(--sg-back) 0 0 / 100% 100% no-repeat,
+    linear-gradient(118deg, #7a5326, #f0cd86 18%, #8a5f2d 36%, #ffe6ac 56%, #9a6c35 78%, #e0b46c);
+  box-shadow: 0 8px 30px #0009;
+}
+.sg-scene[data-rank="2"] .sg-card { box-shadow: 0 0 28px #5bd6ff99 }
+.sg-inner {
+  position: absolute; inset: 2.4% 3.6%;
+  background: #08182c; border: 1px solid #ffdc90; border-radius: 3%; overflow: hidden;
+}
+.sg-window {
+  position: relative; overflow: hidden; height: 75%;
+  border-bottom: 2px solid #e2b473; background: #0a172f;
+}
+/* 美術畫布 = 畫窗 ×10/9（畫窗只顯示正中央 90%）。base、浮出層、動畫圖層都用同一個畫布框。 */
+.sg-layer {
+  position: absolute; left: -5.5556%; top: -5.5556%; width: 111.1111%; height: 111.1111%;
+  display: block; max-width: none; user-select: none; -webkit-user-drag: none; pointer-events: none;
+  transform-origin: 50% 50%;
+}
+.sg-layer > img { display: block; width: 100%; height: 100%; max-width: none; user-select: none; -webkit-user-drag: none }
+.sg-layer.base { filter: brightness(.91) }
+.sg-window .sg-fallback {
+  position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 4%;
+  background: radial-gradient(ellipse at 50% 28%, #3a5876 0%, #14283f 52%, #08121f 100%);
+  color: #e6c685; font: 4.4cqw var(--sg-serif); letter-spacing: .3em; text-indent: .3em;
+}
+.sg-window .sg-fallback b { font-size: 16cqw; font-weight: 400; color: #f5d79a; text-shadow: 0 0 18px #ffbc5588 }
+.sg-window video.sg-video { position: absolute; inset: 0; width: 100%; height: 100%; filter: brightness(.91); object-fit: cover; opacity: 0; transition: opacity .5s; pointer-events: none }
+.sg-window video.sg-video.is-on { opacity: 1 }
+
+.sg-copy {
+  position: relative; isolation: isolate;
+  height: 25%; padding: 1.1cqw 1.3cqw 1.2cqw;
+  display: flex; flex-direction: column; justify-content: space-evenly; align-items: center;
+  font: 4.6cqw/1.22 var(--sg-serif);
+  background: radial-gradient(ellipse at top, #23394a, #091524);
+  color: #fffbf0; text-shadow: 0 1px 3px #000;
+}
+.sg-copy > * { position: relative }
+.sg-copy strong { font-size: 6.35cqw; line-height: 1.1; color: #ffdf9c; letter-spacing: .17em }
+.sg-copy .sg-verse { text-wrap: balance; line-height: 1.24 }
+.sg-copy small { color: #ebc88d; font: 3.65cqw/1.15 Georgia, "PingFang TC", serif; letter-spacing: .08em }
+.sg-copy span { color: #e0eaf4; font: 4.12cqw/1.2 "PingFang TC", "Noto Sans TC", sans-serif; letter-spacing: 0 }
+
+/* ---- 浮出層：與畫窗同位置，不裁切 ---- */
+.sg-depth { inset: 2.4% 3.6% auto; height: 71.4%; transform: translateZ(3px) }
+.sg-relief { transform: translateZ(18px); filter: drop-shadow(1px 7px 5px #14090096) }
+.sg-relief.near { transform: translateZ(26px); filter: drop-shadow(0 4px 3px #10050075) }
+.sg-relief .sg-layer { mask: linear-gradient(#000 89.6%, transparent 95%); -webkit-mask: linear-gradient(#000 89.6%, transparent 95%) }
+.sg-extra { position: absolute; inset: 0; pointer-events: none }
+.sg-extra .sg-layer { isolation: isolate }
+.sg-extra.depth-mid { transform: translateZ(12px) }
+.sg-extra.depth-near { transform: translateZ(30px) }
+.sg-extra.blend-screen .sg-layer { mix-blend-mode: screen }
+.sg-extra.blend-add .sg-layer { mix-blend-mode: plus-lighter }
+.sg-extra.blend-multiply .sg-layer { mix-blend-mode: multiply }
+.sg-extra.flow { overflow: hidden }
+.sg-extra.flow .sg-layer { left: -5.5556%; width: 222.2222%; background-repeat: repeat-x; background-size: 50% 100% }
+.sg-window .sg-extra { position: absolute; inset: 0 }
+
+.sg-badge {
+  position: absolute; bottom: 4%; left: 4%; transform: translateZ(32px);
+  background: #07162ee8; color: #ffe3a7; border: 1px solid #f4cd7a; border-radius: 18px;
+  padding: 6px 12px; font: 600 12px Georgia, serif; letter-spacing: 1.3px; text-transform: uppercase;
+}
+.sg-ribbon {
+  position: absolute; top: 5%; right: 4%; transform: translateZ(34px);
+  background: #b3322a; color: #fff; border: 1px solid #ffd0c8; border-radius: 4px;
+  padding: 2px 8px; font: 600 11px "PingFang TC", "Noto Sans TC", sans-serif; letter-spacing: 1px;
+  box-shadow: 0 2px 8px #0008;
+}
+
+/* ---- 稀有度材質 ---- */
+.sg-glints { position: absolute; inset: 0; overflow: hidden; transform: translateZ(45px); container-type: inline-size;
+  opacity: .61; mask: radial-gradient(ellipse 35% 37% at 50% 29%, transparent 44%, #000 100%) }
+.sg-spark { position: absolute; color: #fff; text-shadow: 0 0 7px #fff; font-size: 3.3cqw; animation: sg-tw 1.8s infinite alternate both }
+.sg-glints.r3 .sg-spark { animation: sg-rise 4s infinite both; color: #ffe581 }
+@keyframes sg-rise { from { transform: translateY(35cqw) scale(0) } to { transform: translateY(-40cqw) scale(1.3); opacity: 0 } }
+@keyframes sg-tw { from { opacity: .08; scale: .93 } to { opacity: .95; scale: 1 } }
+
+.sg-crystal {
+  border-radius: 4%; padding: 2px;
+  background: conic-gradient(from var(--angle, 20deg), #ffeec7, #ffbaf5, #8efaff, #ffda94, #fff, #9df8ff, #ffeec7);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  transform: translateZ(5px); opacity: .45;
+}
+.sg-plane[data-rank="0"] .sg-crystal { display: none }
+.sg-plane:not([data-rank="0"]) .sg-crystal { animation: sg-rim 4s ease-in-out infinite alternate }
+@keyframes sg-rim { 0% { opacity: .4; filter: hue-rotate(-24deg) } 100% { opacity: .95; filter: hue-rotate(75deg) } }
+
+/* 材質膜沿著「印刷層」流動：畫、浮出層、卡框、文字區 */
+.sg-layer.film::before, .sg-card::before, .sg-copy::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--film); animation: sg-drift 5.2s ease-in-out infinite alternate;
+  mix-blend-mode: screen; opacity: var(--amount, 0); mask-image: var(--foil, none); mask-size: cover;
+}
+.sg-layer.film::before { filter: saturate(1.4) }
+.sg-relief .sg-layer.film::before { opacity: var(--subject, 0) }
+.sg-card::before { opacity: var(--edge, 0) }
+.sg-copy::before {
+  opacity: var(--base, 0); z-index: 0;
+  mask-image: linear-gradient(90deg, #000 0%, #0002 22%, #0001 50%, #0002 78%, #000 100%), var(--foil, linear-gradient(#fff, #fff));
+  mask-composite: intersect; -webkit-mask-composite: source-in;
+}
+.sg-plane[data-rank="1"] {
+  --film: linear-gradient(116deg, #080322 15%, #ff49d2 25%, #5852ff 31%, #22ecff 36%, #70ff8e 40%, #ffe677 45%, #ff8377 50%, #ed75ff 56%, #180434 64%, #081026 75%) var(--mx, 50%) 0 / 260% 100%;
+  --amount: .42; --subject: .24; --edge: .96; --base: .48;
+}
+.sg-plane[data-rank="2"] {
+  --film: linear-gradient(112deg, #8f733d 10%, #ffd58b 26%, #fff 44%, #ebf6ff 52%, #ffe3ab 68%, #7b674a 90%) 50% 0 / 280% 100%;
+  --amount: .63; --subject: .31; --edge: 1; --base: .84; --foil: var(--sg-grain, none);
+}
+.sg-plane[data-rank="3"] {
+  --film: linear-gradient(125deg, #11082a 13%, #e79427 30%, #fff1ac 44%, #77b2da 54%, #100926 71%) 50% 0 / 270% 100%;
+  --amount: .16; --subject: .08; --edge: .86; --base: .38;
+}
+.sg-plane[data-rank="3"] .sg-window::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: repeating-conic-gradient(from 5deg at 52% 25%, #ffd96533, transparent 8deg, transparent 19deg);
+  animation: sg-tw 3s ease-in-out alternate infinite;
+}
+.sg-plane[data-rank="2"] .sg-window::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: .45;
+  mask: var(--sg-grain, none) center / cover;
+  background: radial-gradient(ellipse at var(--mx, 29%) var(--my, 30%), #fff8, transparent 49%);
+}
+@keyframes sg-drift { 0% { background-position: 95% 50% } 100% { background-position: 5% 50% } }
+
+/* 光澤、背面 */
+.sg-beam {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 4%; backface-visibility: hidden;
+  background: radial-gradient(circle at var(--mx, 25%) var(--my, 10%), #fff3, transparent 45%);
+}
+.sg-plane > .sg-beam { transform: translateZ(5px); opacity: .34 }
+.sg-beam::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-130%);
+  background: linear-gradient(112deg, transparent 26%, #88eeff22, #fff9, #ffdc9422, transparent 72%);
+}
+.sg-sweep .sg-beam::after { animation: sg-pass 1s ease both }
+@keyframes sg-pass { to { transform: translateX(130%) } }
+.sg-rev {
+  transform: rotateY(180deg) translateZ(3px); border-radius: 4%; overflow: hidden;
+  background: var(--sg-back) 0 0 / 100% 100% no-repeat, linear-gradient(135deg, #8d8a82, #d8d3c6 40%, #7b776d 70%, #cfc9ba);
+  filter: grayscale(1) sepia(.46) brightness(1.04);
+  box-shadow: 0 0 0 2px #eadcb8;
+}
+.sg-rev::before { content: ""; position: absolute; inset: 0; background: linear-gradient(112deg, #fff1, transparent 46%, #fff2); mix-blend-mode: screen }
+.sg-rev .sg-beam { transform: none }
+
+.sg-scene.is-loading .sg-layer, .sg-scene.is-loading .sg-fallback { opacity: 0 }
+.sg-scene .sg-layer, .sg-scene .sg-fallback { transition: opacity .35s }
+
+/* 暫停動畫（含 CSS 動畫） */
+.sg-paused *, .sg-paused *::before, .sg-paused *::after { animation-play-state: paused !important }
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-spin, .sg-tilt { transition: none }
+  .sg-scene *, .sg-scene *::before, .sg-scene *::after { animation: none !important }
+}
+.sg-reduced *, .sg-reduced *::before, .sg-reduced *::after { animation: none !important }
+.sg-reduced .sg-spin, .sg-reduced .sg-tilt { transition: none }
+
+@media (max-width: 760px) { .sg-scene { --sg-w: min(41svh, 82vw) } }
+@media (max-height: 730px) { .sg-scene { --sg-w: min(38svh, 76vw) } }
+.sg-hide-relief .sg-relief { display: none }
+
+/* 客製 canvas 動畫（storm-288）：蓋掉靜態圖層，改由 canvas 繪製 */
+.sg-scene canvas.sg-canvas { position: absolute; display: block; pointer-events: none; backface-visibility: hidden }
+.sg-seascape .sg-window .sg-layer, .sg-seascape .sg-relief, .sg-seascape .sg-glints, .sg-seascape .sg-window::after { display: none !important }
+.sg-seascape .sg-window { background: #081631 }
+.sg-seascape canvas.sg-sky { inset: 0; width: 100%; height: 100% }
+.sg-seascape canvas.sg-vessel {
+  inset: -3% -1% auto; width: 102%; height: 103%; transform: translateZ(12px);
+  clip-path: polygon(0 0, 100% 0, 100% 81%, 88% 89%, 15% 89%, 0 87%);
+  mask: linear-gradient(transparent, #000 4% 100%); -webkit-mask: linear-gradient(transparent, #000 4% 100%);
+}
+.sg-seascape canvas.sg-breakers {
+  inset: 0; width: 100%; height: 100%; transform: translateZ(21px);
+  mask: linear-gradient(#000 97%, transparent); -webkit-mask: linear-gradient(#000 97%, transparent);
+}
+.sg-seascape .sg-badge { transform: translateZ(25px) }

@@ -1,0 +1,137 @@
+/* 網站版面（經典金繪）。卡面本身的樣式在 src/render/card.css。 */
+* { box-sizing: border-box }
+:root { --gold: #e5bd79; --serif: "Songti TC", "Noto Serif TC", "Noto Serif CJK TC", PMingLiU, serif }
+html { background: #060e1c }
+body {
+  margin: 0; color: #fff1cf; background: transparent; text-align: center;
+  font: 15px "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", sans-serif; min-height: 100svh;
+}
+.sky { position: fixed; inset: 0; z-index: -2; background: radial-gradient(ellipse at 70% 46%, #494355 0%, #161522 38%, #07080e 73%) }
+canvas.stars { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; opacity: .36 }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; transition: .3s; padding: 0 }
+button:hover { filter: brightness(1.22); color: #fff }
+button:focus-visible, .pack:focus-visible { outline: 2px solid #ffe19c; outline-offset: 3px }
+svg { width: 21px; height: 21px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round }
+p { margin: 0; letter-spacing: 2px; color: #c6d2e4; line-height: 1.7 }
+
+#env-banner { background: #7a2a22; color: #fff; padding: 6px 12px; font-size: 13px; letter-spacing: 1px; position: relative; z-index: 10 }
+
+header, nav, .pill, .controls, .dots, .tag, .actions, .main { display: flex; align-items: center; justify-content: center }
+header { height: 84px; justify-content: space-between; padding: 0 4.2%; position: relative; z-index: 4; background: linear-gradient(#090a11dd, transparent) }
+header::after { content: ""; height: 1px; background: linear-gradient(90deg, transparent, #e3bd7544, transparent); position: absolute; bottom: 0; left: 0; width: 100% }
+.brand { display: flex; align-items: center; gap: 12px; font: bold 21px var(--serif); letter-spacing: 4px; color: #f5d79a }
+.brand svg { width: 42px; height: 42px }
+nav { gap: 20px }
+.pill, #sound, .arrow { border: 1px solid #dbba7866; color: #f3d79f; background: #09162a91; border-radius: 50px; height: 42px }
+.pill { padding: 0 20px; gap: 10px; letter-spacing: 2px; font-size: 14px }
+.pill small { font: 15px Georgia; letter-spacing: 1px; border-left: 1px solid #ffdb9f44; padding-left: 12px }
+#sound { width: 42px }
+.arrow:hover, #sound:hover, .pill:hover { background: #332f2e; border-color: var(--gold) }
+
+main {
+  position: relative; height: calc(100svh - 84px); min-height: 570px; display: flex; flex-direction: column;
+  align-items: flex-start; justify-content: center; padding: 0 0 0 6%; gap: 30px; text-align: left; overflow: hidden;
+}
+main section, main > .links { position: relative; z-index: 2; max-width: 36vw }
+.tag { gap: 15px; color: var(--gold); font: 12px Georgia; letter-spacing: 4px; justify-content: flex-start }
+.tag::after, dialog .tag::before { content: ""; width: 64px; height: 1px; background: linear-gradient(90deg, transparent, #edc882) }
+.tag::after { transform: scaleX(-1) }
+dialog .tag { justify-content: center }
+dialog .tag::before { display: block }
+h1, h2 { font: 600 clamp(30px, 4vw, 72px) var(--serif); letter-spacing: .065em; margin: 20px 0; white-space: nowrap; text-shadow: 0 2px 24px #f7c67344 }
+h2 { font-size: 29px; margin: 12px 0 18px; letter-spacing: .16em }
+#hint { font-size: clamp(13px, 1.15vw, 18px); letter-spacing: 1px; color: #cecbd4 }
+.note { font-size: 13px; letter-spacing: 1.7px; color: #b7c2d3; margin-top: 4px }
+.link { color: #eac98f; letter-spacing: 2px; font-size: 14px; padding: 0 }
+.link:hover { text-decoration: underline }
+
+.main {
+  gap: 14px; border-radius: 9px; margin: 0 0 20px; width: min(29vw, 322px); height: 56px;
+  background: linear-gradient(110deg, #bf8d49, #ffe6ac 32%, #f5ce88 69%, #c99450); border: 1px solid #ffebbd;
+  box-shadow: 0 0 0 3px #1c2130, 0 0 0 4px #b48b50, 0 8px 32px #edac4124, inset 0 0 0 3px #dda44966;
+  color: #32200c !important; font: 700 19px var(--serif); letter-spacing: 3px;
+}
+.main:hover { transform: translateY(-2px); filter: brightness(1.08) }
+.main svg { width: 23px; height: 23px }
+.main[disabled] { filter: grayscale(.7) brightness(.8); cursor: not-allowed; transform: none }
+
+/* ---- 21 張卡背 ---- */
+#rail {
+  position: absolute; inset: 0 0 0 29%; height: auto; display: grid; place-items: center; perspective: 1050px;
+  mask-image: linear-gradient(90deg, transparent 2%, #000 22%); user-select: none; isolation: isolate; overflow: hidden;
+  contain: layout paint; cursor: grab; touch-action: pan-y;
+}
+#rail:active { cursor: grabbing }
+#rail .pack {
+  --w: min(22.4vw, 37svh, 390px);
+  position: absolute; width: var(--w); aspect-ratio: .628; padding: 0; overflow: hidden; border-radius: 5%;
+  background: #17131b; border: 1px solid #e6c78b; container-type: inline-size;
+  box-shadow: -2px 2px 0 #80634a, -4px 4px 0 #30221b, -7px 10px 17px #000a;
+  will-change: transform, opacity; backface-visibility: hidden; contain: layout paint; transition: none; cursor: grab;
+}
+#rail .pack .back {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: var(--sg-back, none) 0 0 / 100% 100% no-repeat, linear-gradient(135deg, #8d8a82, #d8d3c6 40%, #7b776d 70%, #cfc9ba);
+  filter: grayscale(1) sepia(.46) brightness(1.04);
+}
+#rail .pack::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, #0002, #0004); pointer-events: none }
+#rail .pack.chosen { box-shadow: 0 0 0 2px #ffe7a0, -3px 4px 0 #a47946, 0 0 25px #ffde8166, -9px 12px 20px #0009 }
+#rail .chosen::after { background: linear-gradient(110deg, transparent 32%, #fff4 50%, transparent 67%); animation: shine 5s infinite; will-change: transform }
+@keyframes shine { 0% { transform: translateX(-110%) } 48%, 100% { transform: translateX(110%) } }
+#rail.opening .pack { animation: scatter 1s ease forwards }
+#rail.opening .chosen { animation: pull 1s ease forwards; z-index: 400 !important }
+@keyframes scatter { to { opacity: 0; translate: 20% 80% } }
+@keyframes pull { 60% { transform: rotate(-3deg) scale(1.15) } 100% { transform: rotateY(86deg) scale(1.15); opacity: 0 } }
+
+.controls { gap: 16px; position: relative; z-index: 3 }
+.controls .arrow { width: 49px; height: 49px; background: #14141bcc }
+.dots { white-space: nowrap; font: 15px "PingFang TC", "Noto Sans TC", sans-serif; letter-spacing: 1px; gap: 11px; min-width: 98px; color: #e7c88e }
+.dots b { font-weight: 400; display: inline-block; min-width: 67px; font-variant-numeric: tabular-nums }
+.dots small { border-left: 1px solid #f3c77d66; padding-left: 11px; font-size: 13px; color: #c1b9a8 }
+
+/* ---- 視窗 ---- */
+dialog {
+  background: #0a172cf7; color: inherit; border: 1px solid #cba56b88; border-radius: 18px; padding: 38px 26px;
+  width: min(92vw, 760px); max-height: 94svh; box-shadow: 0 22px 90px #000b; overflow: auto;
+}
+dialog::backdrop { background: #030912ce; backdrop-filter: blur(9px) }
+dialog[open] { animation: dlg .25s ease-out }
+@keyframes dlg { from { opacity: 0; transform: translateY(10px) } }
+.close { position: absolute; right: 12px; top: 12px; width: 36px; height: 36px; font-size: 25px; color: var(--gold); z-index: 5 }
+dialog.display { background: none; border: none; box-shadow: none; padding: 6px 0 12px; max-height: 100svh; width: 100%; max-width: 100%; overflow-x: hidden }
+.display .close { right: 5%; top: 2%; border: 1px solid #fff5; border-radius: 100% }
+.display .tag { margin-bottom: clamp(36px, 5svh, 56px) }
+.display .sg-scene { margin-bottom: 15px }
+.fliptip, .pauseWaves { font-size: 13px; color: #e5ca96; letter-spacing: 1.5px; padding: 6px 12px; margin-bottom: 6px }
+.display .main { height: 44px; margin: 8px auto 12px; width: min(78vw, 312px) }
+.display .note { text-align: center }
+.actions { gap: 22px }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 24px 0 12px }
+.grid:empty { display: none }
+.grid:has(> button:only-child) { grid-template-columns: min(46vw, 205px); justify-content: center }
+.grid button { line-height: 1.8; letter-spacing: 1px }
+.grid .thumb { display: block; width: 100%; aspect-ratio: 360 / 441; object-fit: cover; border: 1px solid var(--gold); border-radius: 8px; margin-bottom: 10px; background: linear-gradient(160deg, #1d3550, #0a172f) }
+.grid small { display: block; margin-top: 6px; color: #e4bd83; font: 600 12px Georgia, serif; letter-spacing: 1.3px; text-transform: uppercase }
+.collectionInfo { font-size: 14px; letter-spacing: 1px; color: #e5c997; margin-top: 7px }
+dialog p.empty { margin: 18px 0 }
+
+@media (max-width: 1000px) { .brand { font-size: 17px } .pill small { display: none } }
+@media (max-width: 760px) {
+  header { height: 66px }
+  .brand { font-size: 17px; gap: 6px; letter-spacing: 2px } .brand svg { width: 32px; height: 32px }
+  nav { gap: 9px } .pill { padding: 0 12px; font-size: 13px; gap: 6px } .pill, #sound { height: 36px } #sound { width: 36px }
+  main { height: calc(100svh - 66px); min-height: 600px; align-items: center; justify-content: space-between; text-align: center; padding: 18px 0 17px; gap: 12px }
+  main section, main > .links { max-width: 100vw }
+  .tag { display: none } dialog .tag { display: flex }
+  h1 { font-size: 31px; margin: 0 0 7px } #hint { font-size: 13px; letter-spacing: 1px }
+  #rail { position: relative; inset: auto; width: 100%; flex: 1; mask-image: linear-gradient(transparent, black 11%, black 89%, transparent) }
+  #rail .pack { --w: min(43vw, 25svh) }
+  .controls { gap: 12px } .controls .arrow { height: 38px; width: 38px }
+  .main { width: 270px; height: 47px; margin: 4px auto 11px }
+  .links .link { font-size: 13px }
+  .grid { grid-template-columns: repeat(2, 1fr) }
+  .display .tag { margin-bottom: 40px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::after { animation: none !important; transition: none !important }
+}
