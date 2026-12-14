@@ -66,7 +66,8 @@ async function boot() {
 
   // ---- 單卡展示 ----
   function destroyScene() { scene?.destroy(); scene = null }
-  modal.addEventListener('close', () => { destroyScene(); modal.className = '' })
+  // close 事件是非同步的：若在事件送達前就開了新對話框（modal.open 為 true），不可誤殺新的場景
+  modal.addEventListener('close', () => { if (modal.open) return; destroyScene(); modal.className = '' })
 
   function show(...content: Array<Node>) {
     destroyScene()
@@ -214,9 +215,12 @@ async function boot() {
     modal.className = ''
   }
 
+  let claiming = false
   async function claim() {
-    if (busy) return
-    const r = await svc.claimToday() // 冪等：連點、重整、多分頁都只會領一張
+    if (busy || claiming) return // 介面層也擋連點；資料層（DailyService）另有冪等保證
+    claiming = true
+    let r: Awaited<ReturnType<typeof svc.claimToday>>
+    try { r = await svc.claimToday() } finally { claiming = false } // 冪等：連點、重整、多分頁都只會領一張
     refresh()
     switch (r.status) {
       case 'claimed': case 'already': modal.close(); play(r.cardId); break
@@ -227,6 +231,7 @@ async function boot() {
   }
 
   function play(id: CardId) {
+    if (busy) return
     busy = true
     rail.classList.add('opening');
     [392, 494, 587, 784, 988, 1175].forEach((f, j) => sound.tone(f, j * 0.13))

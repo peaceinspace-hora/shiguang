@@ -78,7 +78,7 @@ export function createDeck(o: DeckOptions): Deck {
   function go(next: number, ms?: number) {
     stop(); target = next
     const from = scrollPos, distance = next - from
-    if (reduced || Math.abs(distance) < 0.003) { scrollPos = next; render(); return }
+    if (reduced || ms === 0 || Math.abs(distance) < 0.003) { scrollPos = next; render(); return }
     let start: number | undefined
     const duration = ms ?? Math.min(500, 270 + Math.abs(distance) * 55)
     const frame = (now: number) => {

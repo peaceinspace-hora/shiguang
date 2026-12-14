@@ -7,11 +7,12 @@
   "scripts": {
     "data": "tsx scripts/build-data.ts",
     "dev": "npm run data -- --mode preview && npm run sync:art -- --placeholder --if-missing && vite",
-    "build": "npm run data -- --mode production && tsc --noEmit && vite build",
+    "build": "npm run data -- --mode production && tsc --noEmit && vite build && tsx scripts/prune-dist.ts",
     "build:preview": "npm run data -- --mode preview && npm run sync:art -- --placeholder --if-missing && tsc --noEmit && vite build --mode preview",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "e2e": "node e2e/run.mjs",
     "validate:cards": "tsx scripts/validate-cards.ts",
     "check:art": "tsx scripts/check-art.ts",
     "sync:art": "tsx scripts/sync-art.ts"
