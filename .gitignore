@@ -1,0 +1,10 @@
+node_modules
+dist
+.DS_Store
+*.log
+# 自 Drive 同步來的美術資產與建置產物不進 Git（見 docs/handoff）
+public/art/*
+!public/art/.gitkeep
+!public/art/dev-placeholder
+public/data/cards.json
+.env*

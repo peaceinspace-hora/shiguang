@@ -1,0 +1,30 @@
+{
+  "name": "shiguang-shengdian",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "拾光聖典｜每日恩典卡（第一期：經典金繪 366 張，繁體和合本 CUV）",
+  "scripts": {
+    "data": "tsx scripts/build-data.ts",
+    "dev": "npm run data -- --mode preview && vite",
+    "build": "npm run data -- --mode production && tsc --noEmit && vite build",
+    "build:preview": "npm run data -- --mode preview && tsc --noEmit && vite build --mode preview",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "validate:cards": "tsx scripts/validate-cards.ts",
+    "check:art": "tsx scripts/check-art.ts",
+    "sync:art": "tsx scripts/sync-art.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "image-size": "^2.3.0",
+    "jsdom": "^31.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}

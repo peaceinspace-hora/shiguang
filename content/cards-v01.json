@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "cards": [
+    {
+      "cardId": "023",
+      "legacyIndex": 0,
+      "title": "大衛的琴聲",
+      "rarity": "Common",
+      "reference": "詩篇 23:1",
+      "version": "CUV",
+      "verse": "耶和華是我的牧者，我必不致缺乏。",
+      "sourceUrl": "",
+      "line": "今天的需要，牧者都知道。",
+      "scene": "大衛在羊群旁彈琴",
+      "motion": "",
+      "status": "draft",
+      "reviewNotes": "指定繁體和合本 CUV。現為 Demo 暫稿，須核對實際引文和來源。"
+    },
+    {
+      "cardId": "117",
+      "legacyIndex": 1,
+      "title": "王后以斯帖",
+      "rarity": "Rare",
+      "reference": "以斯帖記 4:14 下",
+      "version": "CUV",
+      "verse": "焉知你得了王后的位分不是為現今的機會嗎？",
+      "sourceUrl": "",
+      "line": "也許今天，正是你能為人發聲的時候。",
+      "scene": "王后以斯帖戴冠，身穿紅色衣袍",
+      "motion": "",
+      "status": "draft",
+      "reviewNotes": "指定繁體和合本 CUV。現為 Demo 暫稿，須核對實際引文和來源。"
+    },
+    {
+      "cardId": "042",
+      "legacyIndex": 2,
+      "title": "摩西分紅海",
+      "rarity": "Epic",
+      "reference": "出埃及記 14:14",
+      "version": "CUV",
+      "verse": "耶和華必為你們爭戰，你們只管靜默，不要作聲。",
+      "sourceUrl": "",
+      "line": "看不見路時，先安靜下來，交給神。",
+      "scene": "摩西手持木杖，海水向兩邊分開",
+      "motion": "",
+      "status": "draft",
+      "reviewNotes": "指定繁體和合本 CUV。現為 Demo 暫稿，須核對實際引文和來源。"
+    },
+    {
+      "cardId": "288",
+      "legacyIndex": 3,
+      "title": "平靜風浪",
+      "rarity": "Legendary",
+      "reference": "馬可福音 4:39 下",
+      "version": "CUV",
+      "verse": "風就止住，大大地平靜了。",
+      "sourceUrl": "",
+      "line": "風浪再大，耶穌也和你在同一艘船上。",
+      "scene": "耶穌在船上舉手平靜風浪",
+      "motion": "海浪翻動、船身起伏、衣袍隨風飄動",
+      "status": "draft",
+      "reviewNotes": "指定繁體和合本 CUV。現為 Demo 暫稿，須核對實際引文和來源。"
+    }
+  ]
+}

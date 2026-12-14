@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shiguang.local/schemas/art-manifest.schema-v01.json",
+  "title": "拾光聖典 art manifest v1（經典金繪 classic）",
+  "type": "object",
+  "required": ["manifestVersion", "style", "generatedAt", "canvas", "shared", "cards"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "manifestVersion": { "const": 1 },
+    "style": { "const": "classic" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "contentSource": { "type": "string", "description": "本批美術對應的內容檔，例如 approved-v01.json" },
+    "canvas": {
+      "type": "object",
+      "required": ["base", "thumb", "back"],
+      "additionalProperties": false,
+      "properties": {
+        "base": { "$ref": "#/$defs/size", "default": [1176, 1440] },
+        "thumb": { "$ref": "#/$defs/size", "default": [360, 441] },
+        "back": { "$ref": "#/$defs/size", "default": [1256, 2000] },
+        "video": { "$ref": "#/$defs/size", "default": [1056, 1296] }
+      }
+    },
+    "shared": {
+      "type": "object",
+      "required": ["back"],
+      "additionalProperties": false,
+      "properties": { "back": { "$ref": "#/$defs/file" } }
+    },
+    "cards": {
+      "type": "object",
+      "propertyNames": { "pattern": "^(00[1-9]|0[1-9][0-9]|[12][0-9]{2}|3[0-5][0-9]|36[0-6])$" },
+      "additionalProperties": { "$ref": "#/$defs/card" }
+    }
+  },
+  "$defs": {
+    "size": {
+      "type": "array",
+      "prefixItems": [{ "type": "integer", "minimum": 1 }, { "type": "integer", "minimum": 1 }],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "src": {
+      "type": "string",
+      "pattern": "^classic/(_shared|(00[1-9]|0[1-9][0-9]|[12][0-9]{2}|3[0-5][0-9]|36[0-6]))/v[1-9][0-9]*/[A-Za-z0-9._-]+\\.(webp|mp4|webm)$",
+      "description": "相對於 02_ART/ 的路徑；格式 classic/{cardId|_shared}/v{n}/{檔名}"
+    },
+    "file": {
+      "type": "object",
+      "required": ["src"],
+      "additionalProperties": false,
+      "properties": { "src": { "$ref": "#/$defs/src" } }
+    },
+    "polygon": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 64,
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          { "type": "number", "minimum": 0, "maximum": 1 },
+          { "type": "number", "minimum": 0, "maximum": 1 }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "relief": {
+      "type": "object",
+      "required": ["id", "depth"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "enum": ["mid", "near"] },
+        "depth": { "enum": ["mid", "near"] },
+        "src": { "$ref": "#/$defs/src" },
+        "clip": { "$ref": "#/$defs/polygon", "description": "沒有去背圖時，用 base 加多邊形裁出浮出層（0–1 正規化座標）" }
+      },
+      "oneOf": [{ "required": ["src"] }, { "required": ["clip"] }]
+    },
+    "extra": {
+      "type": "object",
+      "required": ["id", "src"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,23}$" },
+        "src": { "$ref": "#/$defs/src" },
+        "blend": { "enum": ["normal", "screen", "add", "multiply"], "default": "normal" },
+        "depth": { "enum": ["base", "mid", "near"], "default": "mid" }
+      }
+    },
+    "layerMotion": {
+      "type": "object",
+      "required": ["target", "preset"],
+      "additionalProperties": false,
+      "properties": {
+        "target": { "type": "string", "pattern": "^(base|relief:(mid|near)|extra:[a-z][a-z0-9-]{0,23})$" },
+        "preset": { "enum": ["sway", "bob", "drift", "pulse", "rotate", "flow", "twinkle"] },
+        "amplitude": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5 },
+        "periodSec": { "type": "number", "minimum": 1, "maximum": 60, "default": 6 },
+        "phase": { "type": "number", "minimum": 0, "maximum": 1, "default": 0 },
+        "pivot": {
+          "type": "array",
+          "prefixItems": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "type": "number", "minimum": 0, "maximum": 1 }],
+          "minItems": 2,
+          "maxItems": 2,
+          "default": [0.5, 0.5]
+        }
+      }
+    },
+    "motion": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": { "kind": { "const": "none" } }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "layers"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "layers" },
+            "extras": { "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/extra" } },
+            "layers": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/$defs/layerMotion" } }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "mp4", "poster"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "video" },
+            "mp4": { "$ref": "#/$defs/src" },
+            "webm": { "$ref": "#/$defs/src" },
+            "poster": { "$ref": "#/$defs/src" },
+            "durationSec": { "type": "number", "minimum": 1, "maximum": 10 },
+            "keepRelief": { "type": "boolean", "default": false }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "module"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "custom" },
+            "module": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+            "brief": { "type": "string", "maxLength": 400 },
+            "extras": { "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/extra" } }
+          }
+        }
+      ]
+    },
+    "card": {
+      "type": "object",
+      "required": ["assetVersion", "status", "base", "thumb"],
+      "additionalProperties": false,
+      "properties": {
+        "assetVersion": { "type": "integer", "minimum": 1 },
+        "status": { "enum": ["placeholder", "draft", "ready"] },
+        "base": { "$ref": "#/$defs/file" },
+        "thumb": { "$ref": "#/$defs/file" },
+        "relief": { "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/relief" } },
+        "motion": { "$ref": "#/$defs/motion" },
+        "sceneSnapshot": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": { "type": "string" },
+            "scene": { "type": "string" },
+            "motion": { "type": "string" }
+          }
+        },
+        "production": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attempts": { "type": "integer", "minimum": 0 },
+            "notes": { "type": "string", "maxLength": 400 }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "./art-manifest.schema-v01.json",
+  "manifestVersion": 1,
+  "style": "classic",
+  "generatedAt": "2026-12-14T20:00:00+08:00",
+  "contentSource": "cards-v01.json",
+  "canvas": { "base": [1176, 1440], "thumb": [360, 441], "back": [1256, 2000], "video": [1056, 1296] },
+  "shared": { "back": { "src": "classic/_shared/v1/back.webp" } },
+  "cards": {
+    "023": {
+      "assetVersion": 1,
+      "status": "draft",
+      "base": { "src": "classic/023/v1/base.webp" },
+      "thumb": { "src": "classic/023/v1/thumb.webp" },
+      "relief": [
+        { "id": "mid", "depth": "mid", "src": "classic/023/v1/relief-mid.webp" },
+        { "id": "near", "depth": "near", "clip": [[0.12, 0.62], [0.30, 0.50], [0.55, 0.46], [0.80, 0.55], [0.88, 0.95], [0.12, 0.95]] }
+      ],
+      "motion": { "kind": "none" },
+      "sceneSnapshot": { "title": "大衛的琴聲", "scene": "大衛在羊群旁彈琴", "motion": "" },
+      "production": { "attempts": 2, "notes": "範例：near 層以 clip 多邊形代替去背圖" }
+    },
+    "117": {
+      "assetVersion": 1,
+      "status": "draft",
+      "base": { "src": "classic/117/v1/base.webp" },
+      "thumb": { "src": "classic/117/v1/thumb.webp" },
+      "relief": [
+        { "id": "mid", "depth": "mid", "src": "classic/117/v1/relief-mid.webp" },
+        { "id": "near", "depth": "near", "src": "classic/117/v1/relief-near.webp" }
+      ],
+      "motion": { "kind": "none" },
+      "sceneSnapshot": { "title": "王后以斯帖", "scene": "王后以斯帖戴冠，身穿紅色衣袍", "motion": "" }
+    },
+    "042": {
+      "assetVersion": 1,
+      "status": "draft",
+      "base": { "src": "classic/042/v1/base.webp" },
+      "thumb": { "src": "classic/042/v1/thumb.webp" },
+      "relief": [
+        { "id": "mid", "depth": "mid", "src": "classic/042/v1/relief-mid.webp" },
+        { "id": "near", "depth": "near", "src": "classic/042/v1/relief-near.webp" }
+      ],
+      "motion": { "kind": "none" },
+      "sceneSnapshot": { "title": "摩西分紅海", "scene": "摩西手持木杖，海水向兩邊分開", "motion": "" }
+    },
+    "288": {
+      "assetVersion": 1,
+      "status": "draft",
+      "base": { "src": "classic/288/v1/base.webp" },
+      "thumb": { "src": "classic/288/v1/thumb.webp" },
+      "relief": [
+        { "id": "mid", "depth": "mid", "src": "classic/288/v1/relief-mid.webp" },
+        { "id": "near", "depth": "near", "src": "classic/288/v1/relief-near.webp" }
+      ],
+      "motion": {
+        "kind": "layers",
+        "extras": [
+          { "id": "rays", "src": "classic/288/v1/extra-rays.webp", "blend": "screen", "depth": "base" },
+          { "id": "waves", "src": "classic/288/v1/extra-waves.webp", "blend": "normal", "depth": "near" }
+        ],
+        "layers": [
+          { "target": "extra:rays", "preset": "rotate", "periodSec": 40, "pivot": [0.5, 0.25] },
+          { "target": "extra:waves", "preset": "flow", "periodSec": 9 },
+          { "target": "relief:mid", "preset": "bob", "amplitude": 0.6, "periodSec": 4.2 },
+          { "target": "relief:near", "preset": "sway", "amplitude": 0.6, "periodSec": 5.5, "pivot": [0.7, 0.6] }
+        ]
+      },
+      "sceneSnapshot": { "title": "平靜風浪", "scene": "耶穌在船上舉手平靜風浪", "motion": "海浪翻動、船身起伏、衣袍隨風飄動" },
+      "production": { "attempts": 5, "notes": "範例：Legendary 以 layers 預設動作表現場景動作" }
+    }
+  }
+}
