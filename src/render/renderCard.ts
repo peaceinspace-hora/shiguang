@@ -1,4 +1,5 @@
 import './card.css'
+import './Legendary-frame.css'
 import { hashSeed, seededRandom } from '../core/rng'
 import { RARITIES, TOTAL_CARDS, type Card } from '../core/types'
 import { backUrl, cssUrl, getCardArt, loadImage, loadManifest, releaseImage, urlFor } from './assets'
