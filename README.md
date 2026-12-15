@@ -44,7 +44,7 @@ Codex 美術 → 02_ART/（manifest-vNN.json，定稿標 status: ready）→ che
 ## 目錄
 
 ```
-content/            內容檔（cards-v01.json 為原稿，勿手改；approved-v01.json 由審稿結果產生）
+content/            內容檔（cards-vNN.json，Gemini 交付；原稿勿手改，新內容另存新版號）
 art-placeholder/    開發用暫代圖與 manifest（取自舊 Demo，非正式美術）
 docs/               規格：render-contract-v01.2.md（美術串接）、process-v02.md（簡化流程）、server-design-v01.md（正式版後端設計）、交接文件
 schemas/            manifest JSON Schema 與範例
