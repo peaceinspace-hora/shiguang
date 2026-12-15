@@ -12,7 +12,7 @@
   position: relative;
   outline-offset: 14px;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: none; /* 手指在卡上拖動 = 傾斜卡片，不捲動頁面；點一下仍可翻面 */
   color: #fff1cf;
   font: 15px "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", sans-serif;
   text-align: center;

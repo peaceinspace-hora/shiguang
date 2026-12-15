@@ -45,6 +45,10 @@ export interface RenderHandle {
   destroy(): void
 }
 
+/** 指標傾斜的總角度範圍（度）：Y 軸左右各 ±16°、X 軸上下各 ±14°。原本只有 ±7°／±6°，幾乎看不出來。 */
+const TILT_Y = 32
+const TILT_X = 28
+
 /**
  * 依標點把一段中文拆成「子句」（標點留在句尾）。卡面文字換行時只在子句之間斷行，
  * 例如「受傷的過去沒有被白費，／饒恕能讓生命重新得自由。」，不會把一句拆在字中間。
@@ -199,7 +203,7 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
     on(scene, 'pointermove', (e: PointerEvent) => {
       const r = scene.getBoundingClientRect()
       const a = (e.clientX - r.left) / r.width, b = (e.clientY - r.top) / r.height
-      tilt.style.transform = `rotateY(${(a - 0.5) * 14}deg) rotateX(${(0.5 - b) * 12}deg)`
+      tilt.style.transform = `rotateY(${(a - 0.5) * TILT_Y}deg) rotateX(${(0.5 - b) * TILT_X}deg)`
       scene.style.setProperty('--mx', `${a * 100}%`)
       scene.style.setProperty('--my', `${b * 100}%`)
       scene.style.setProperty('--angle', `${(a + b) * 180}deg`)
