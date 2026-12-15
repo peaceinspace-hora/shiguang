@@ -8,13 +8,14 @@ import path from 'node:path'
 import { validateCardsFile } from '../src/core/validate'
 import type { CardsFile } from '../src/core/types'
 import { argValue, hasFlag, readJson, root } from './_shared'
-import { computeRelease, loadArtManifest, pickContentFile, type PendingReason } from './lib/release'
+import { applyContentOverrides, computeRelease, loadArtManifest, pickContentFile, type PendingReason } from './lib/release'
 
 const sourcePath = argValue('--source') ? path.resolve(argValue('--source') as string) : pickContentFile(root)
 const data = readJson(sourcePath) as CardsFile
+if (Array.isArray(data.cards)) data.cards = applyContentOverrides(data.cards, root, false)
 const v = validateCardsFile(data)
 const artDir = path.resolve(argValue('--art') ?? path.join(root, 'public/art'))
-const rel = computeRelease({ cards: data.cards ?? [], errors: v.errors.filter((e) => e.cardId), manifest: loadArtManifest(artDir), artDir, acceptDraft: hasFlag('--accept-draft') })
+const rel = computeRelease({ cards: data.cards ?? [], errors: v.errors.filter((e) => e.cardId), manifest: loadArtManifest(artDir), artDir, acceptDraft: !hasFlag('--ready-only') })
 
 const owner: Record<PendingReason, string> = {
   'no-content': 'Gemini（內容）', 'content-error': 'Gemini（修正內容）', 'no-art': 'Codex（美術）',

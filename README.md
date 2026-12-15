@@ -26,7 +26,8 @@ npm run dev          # 預覽版：含草稿與暫代圖，http://127.0.0.1:5173
 | `npm run check:art -- <02_ART 路徑> --cards <cards.json> [--strict]` | 驗證美術交付與 manifest |
 | `npm run sync:art -- <02_ART 路徑>` | 檢查通過後把美術接入 `public/art`（`--placeholder` 使用內建暫代圖）|
 | `npm run release -- <02_ART 路徑>` | **一鍵上線**：檢查美術 → 接入 → 正式版資料 → 建置 → 進度（只產生 `dist/`，不部署）|
-| `npm run release -- <02_ART> --accept-draft` | 同上，但 Codex 標 `draft` 的美術也放行（預設只收 `ready`）|
+| `npm run release -- <02_ART> --ready-only` | 同上，但只放行 Codex 標 `ready` 的美術（**預設 `ready` 與 `draft` 都放行**，`placeholder` 不放行）|
+| `npm run deploy:pages` | 把 `dist/` 發佈到 GitHub Pages（`gh-pages` 分支）；需先設定 git remote `origin`；`-- --dry` 只組內容不推送 |
 | `npm run release:status` | 上線進度 N/366、還差哪些、在等誰（`-- --complete`：366 全上線才成功）|
 | `npm run build` | 正式版建置：只輸出**通過上線閘門**的卡與其美術 → `dist/` |
 | `npm run build:preview` | 預覽版建置（內部測試用，勿公開）|
@@ -61,6 +62,17 @@ tests/  e2e/        單元測試與瀏覽器測試
 ## 本專案對 Codex manifest 的覆寫
 
 `art-overrides.json`：`sync:art` 接入網站時，對個別卡淺層覆寫 manifest 欄位並印出（Codex 的檔案不動）。目前只有 288：改用 `storm-288` 動畫模組（Codex 暫用的 `flow` 分層在 clip 圖層上會出現接縫）。
+
+## 內容覆寫
+
+`content-overrides.json`：專案負責人對個別卡文字的決定，建置時套用（不改 Gemini 的檔）。2026-12-15 決定「經文字形以傳統和合本為準」，目前只有 288（「大大的平靜了」）。
+
+## 部署（GitHub Pages）
+
+1. 建立**公開**的 GitHub 倉庫（免費方案的 Pages 需公開倉庫；網站內容本來就會公開）。
+2. `git remote add origin <倉庫網址>`，`git push -u origin main`。
+3. `npm run release -- <02_ART 路徑>` → `npm run deploy:pages`。
+4. 倉庫 Settings → Pages → Source 選 `gh-pages` 分支 / root。網址：`https://<帳號>.github.io/<倉庫>/`。
 
 ## 已知限制（第一版）
 

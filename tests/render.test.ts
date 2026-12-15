@@ -110,7 +110,7 @@ describe('renderCard（jsdom）', () => {
   })
 })
 
-describe('build-data：上線閘門（內容無 error ＋ 美術 ready；不需教會核定）', () => {
+describe('build-data：上線閘門（內容無 error ＋ 美術 ready/draft；不需教會核定）', () => {
   type Manifest = { cards: Record<string, { status: string; motion?: { kind: string }; base: { src: string } }> }
   /** 以暫代圖為底做一份臨時美術資料夾，可改每張卡的 status。 */
   function artDir(statuses: Record<string, string>, edit?: (m: Manifest, dir: string) => void): string {
@@ -133,11 +133,11 @@ describe('build-data：上線閘門（內容無 error ＋ 美術 ready；不需�
   }
   const ids = (d: PublishedCards) => d.cards.map((c) => c.cardId)
 
-  it('美術 ready 的卡上線（內容 status 仍是 draft，不需 approved）；其餘不上線', () => {
+  it('美術 ready 或 draft 的卡上線（內容 status 仍是 draft，不需 approved）；placeholder 不上線', () => {
     const f = sampleFile()
     expect(f.cards.every((c) => c.status === 'draft')).toBe(true)
     const prod = run(f, 'production', artDir({ '023': 'ready', '117': 'ready', '042': 'draft', '288': 'placeholder' }))
-    expect(ids(prod)).toEqual(['023', '117'])
+    expect(ids(prod)).toEqual(['023', '042', '117'])
     expect(prod.mode).toBe('production'); expect(prod.gate).toBe('art-ready')
     expect(prod.cards.every((c) => c.released === true)).toBe(true)
     expect(prod.cards.every((c) => c.status === 'draft')).toBe(true) // 不改審稿狀態
@@ -170,10 +170,17 @@ describe('build-data：上線閘門（內容無 error ＋ 美術 ready；不需�
     expect(run(sampleFile(), 'production', d).cards).toEqual([])
     expect(ids(run(sampleFile(), 'production', artDir({ '288': 'ready' })))).toEqual(['288'])
   }, 30000)
-  it('--accept-draft：Codex 標 draft 的美術也放行；placeholder 仍不放行', () => {
+  it('--ready-only：只收 ready，draft 不上線', () => {
     const d = artDir({ '023': 'draft', '117': 'draft', '042': 'placeholder', '288': 'ready' })
-    expect(ids(run(sampleFile(), 'production', d))).toEqual(['288'])
-    expect(ids(run(sampleFile(), 'production', d, ['--accept-draft']))).toEqual(['023', '117', '288'])
+    expect(ids(run(sampleFile(), 'production', d))).toEqual(['023', '117', '288'])
+    expect(ids(run(sampleFile(), 'production', d, ['--ready-only']))).toEqual(['288'])
+  }, 30000)
+  it('內容覆寫（content-overrides.json）：288 經文字形以傳統和合本為準，不動來源檔', () => {
+    const f = sampleFile()
+    f.cards.find((c) => c.cardId === '288')!.verse = '風就止住，大大地平靜了。'
+    const prod = run(f, 'production', artDir({ '288': 'ready' }))
+    expect(prod.cards.find((c) => c.cardId === '288')!.verse).toBe('風就止住，大大的平靜了。')
+    expect(f.cards.find((c) => c.cardId === '288')!.verse).toBe('風就止住，大大地平靜了。')
   }, 30000)
   it('檔案層級錯誤（schemaVersion）才會中止', () => {
     const f = { ...sampleFile(), schemaVersion: 2 }
