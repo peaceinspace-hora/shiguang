@@ -69,6 +69,10 @@ tests/  e2e/        單元測試與瀏覽器測試
 
 ## 部署（GitHub Pages）
 
+倉庫：https://github.com/peaceinspace-hora/shiguang（公開）。`gh-pages` 分支已於 2026-12-15 推送 8 張卡；網站網址：https://peaceinspace-hora.github.io/shiguang/ （需在 Settings → Pages 把來源選為 `gh-pages` 分支 / root 後生效）。
+
+通用步驟：
+
 1. 建立**公開**的 GitHub 倉庫（免費方案的 Pages 需公開倉庫；網站內容本來就會公開）。
 2. `git remote add origin <倉庫網址>`，`git push -u origin main`。
 3. `npm run release -- <02_ART 路徑>` → `npm run deploy:pages`。
