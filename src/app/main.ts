@@ -14,10 +14,10 @@ const $ = <T extends HTMLElement>(q: string) => document.querySelector(q) as T
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 /**
  * 抽卡機制：
- *  - 'letter'（預設，「禱告．拾光」）：不限次數、隨時可抽，不需確認讀經；收藏改為「卡牌總覽」（列出全部已上線的卡）。
- *  - 'daily'：原本的每日一抽（台北午夜換日、需確認讀完 10 章、收藏只存抽過的卡）。建置時設 VITE_DRAW_MODE=daily 可切回。
+ *  - 'daily'（預設）：每天只能抽一張（台北午夜換日）、收藏只存抽過的卡（我的收藏）。2026-12-15 起不再要求確認讀完 10 章。
+ *  - 'letter'：不限次數、隨時可抽，不存紀錄；「卡牌總覽」列出全部已上線的卡。建置時設 VITE_DRAW_MODE=letter 可切換。
  */
-const MODE: 'letter' | 'daily' = import.meta.env.VITE_DRAW_MODE === 'daily' ? 'daily' : 'letter'
+const MODE: 'letter' | 'daily' = import.meta.env.VITE_DRAW_MODE === 'letter' ? 'letter' : 'daily'
 const LETTER = MODE === 'letter'
 const ASSET_BASE = (import.meta.env.VITE_ART_BASE as string | undefined) ?? './art/'
 
@@ -177,24 +177,24 @@ async function boot() {
   // ---- 每日抽卡 ----
   function refresh() {
     if (LETTER) return refreshLetter()
-    document.title = '拾光聖典 · 每日恩典卡'
-    $('main section h1').textContent = '今日恩典卡'
-    $('main section .tag').textContent = 'DAILY GRACE'
+    document.title = '拾光聖典 · 禱告．拾光'
+    $('main section h1').textContent = '禱告．拾光'
+    $('main section .tag').textContent = 'PRAYER ・ GRACE'
     const dailyAlbum = [...$('#album').childNodes].find((n) => n.nodeType === 3)
     if (dailyAlbum) dailyAlbum.textContent = '我的收藏'
     const claimed = svc.claimedToday()
     const visible = claimed !== null && catalog.has(claimed)
     $('#count').textContent = `${svc.visibleOwned().length} / ${TOTAL_CARDS}`
     $('#preview-link').hidden = !hasPreview()
-    let label = '我已讀完 10 章'
+    let label = '開始禱告'
     let icon = true
-    let hint = `讀完 10 章，從 ${DECK_SLOTS} 張卡背中選一張`
-    let note = '每天限抽一張　·　台灣時間午夜更新'
+    let hint = '選一張卡，領受今天給你的話'
+    let note = '每天一張　·　台灣時間午夜更新'
     draw.disabled = false
     if (catalog.size === 0) {
       label = '尚無可抽的卡片'; icon = false; draw.disabled = true
       hint = '卡片陸續上線中，目前還沒有可抽的卡片。'
-      note = '每天限抽一張　·　台灣時間午夜更新'
+      note = '每天一張　·　台灣時間午夜更新'
     } else if (claimed && visible) {
       label = '重看今日抽卡'; icon = false; hint = '今天已抽過，重播會顯示同一張卡'; note = '今日已領取　·　台灣時間午夜更新'
     } else if (claimed) {
@@ -257,8 +257,8 @@ async function boot() {
     rail, counter: $('#deck-counter'), reduced, isBusy: () => busy, onActivate: () => draw.click(),
     onMove: (slot) => sound.tone(430 + (slot % 4) * 36),
   })
-  // 禱告．拾光：卡背可無限滑動，不顯示張數或編號（抽到哪張卡與滑到哪一張卡背無關，全部隨機）
-  if (LETTER) { const c = $('#deck-counter'); c.style.visibility = 'hidden'; c.removeAttribute('aria-live') }
+  // 卡背可無限滑動，不顯示張數或編號（抽到哪張卡與停在哪一張卡背無關）
+  { const c = $('#deck-counter'); c.style.visibility = 'hidden'; c.removeAttribute('aria-live') }
   $('#prev').onclick = () => deck.move(-1)
   $('#next').onclick = () => deck.move(1)
 
@@ -269,15 +269,9 @@ async function boot() {
     refresh()
     const today = svc.claimedToday()
     if (today && catalog.has(today)) return play(today)
-    await svc.confirmReading() // 模擬「已讀完 10 章」確認；正式版改由伺服器端確認來源提供
-    const reveal = h('button', { class: 'main', id: 'reveal' }, '✦　翻開這張卡　✦')
-    reveal.onclick = () => void claim()
-    const again = h('button', { class: 'link' }, '重新選卡'); again.onclick = () => modal.close()
-    show(
-      h('div', { class: 'tag' }, 'DAILY GRACE'), h('h2', {}, '今日讀經完成'),
-      h('p', {}, `你選了第 ${deck.selected() + 1} 張卡。今天只能抽一次。`), h('br'), h('br'), reveal, again,
-    )
-    modal.className = ''
+    // 2026-12-15 起不再要求確認讀完 10 章：每天第一次按下就直接領取（DailyService 內部仍需要一筆確認紀錄，這裡自動補上）
+    await svc.confirmReading()
+    await claim()
   }
 
   let claiming = false

@@ -10,8 +10,8 @@ const { chromium } = require('playwright')
 
 const URL_ = process.env.E2E_URL ?? 'http://127.0.0.1:5173/'
 const MODE = process.env.E2E_MODE ?? 'preview'
-// 抽卡機制：預設「禱告．拾光」（不限次數）；E2E_DRAW=daily 時測每日一抽（需以 VITE_DRAW_MODE=daily 建置）
-const DAILY = process.env.E2E_DRAW === 'daily'
+// 抽卡機制：預設「每日一抽」；E2E_DRAW=letter 時測「禱告．拾光」不限次數版（需以 VITE_DRAW_MODE=letter 建置）
+const DAILY = process.env.E2E_DRAW !== 'letter'
 const results = []
 let browser
 const errors = []
@@ -43,7 +43,6 @@ const dayOf = (iso) => iso
 
 async function drawFlow(p) {
   await p.click('#draw')
-  await p.click('#reveal')
   await p.waitForSelector('.sg-scene', { timeout: 6000 })
   return (await p.locator('.sg-scene').first().evaluate((e) => e.closest('[data-card-id]')?.getAttribute('data-card-id') ?? null))
 }
@@ -84,7 +83,6 @@ async function main() {
       eq(await p.evaluate(() => typeof window.__shiguang), 'undefined')
       ok(await p.locator('#draw').isEnabled(), '有卡可抽時按鈕可按')
       await p.click('#draw')
-      if (DAILY) await p.click('#reveal')
       await p.waitForSelector('.sg-scene', { timeout: 6000 })
       eq(await p.locator('.sg-ribbon').count(), 0, '正式版卡面不應有「未上線／暫代圖」標示')
       const no = (await p.textContent('.sg-copy small')).match(/(\d{3}) \/ 366/)[1]
@@ -205,7 +203,7 @@ async function main() {
 
   await dailyTest('抽卡流程：領取一張、寫入一筆紀錄、收藏數 1', async () => {
     const p = await open()
-    await p.click('#draw'); await p.click('#reveal')
+    await p.click('#draw')
     await p.waitForSelector('.sg-scene', { timeout: 6000 })
     const c = await claims(p)
     eq(Object.keys(c).length, 1)
@@ -216,10 +214,9 @@ async function main() {
     await p.context().close()
   })
 
-  await dailyTest('連點翻開 20 次 + 重複按抽卡：仍只領一張', async () => {
+  await dailyTest('連點抽卡 20 次：仍只領一張', async () => {
     const p = await open()
-    await p.click('#draw'); await p.waitForSelector('#reveal')
-    await p.evaluate(() => { const b = document.querySelector('#reveal'); for (let i = 0; i < 20; i++) b.click() })
+    await p.evaluate(() => { const b = document.querySelector('#draw'); for (let i = 0; i < 20; i++) b.click() })
     await p.waitForSelector('.sg-scene', { timeout: 6000 })
     await p.waitForTimeout(1200)
     eq(Object.keys(await claims(p)).length, 1)
@@ -228,7 +225,7 @@ async function main() {
 
   await dailyTest('同日重整、重按：只重播同一張，不多領', async () => {
     const p = await open()
-    await p.click('#draw'); await p.click('#reveal'); await p.waitForSelector('.sg-scene')
+    await p.click('#draw'); await p.waitForSelector('.sg-scene')
     const first = Object.values(await claims(p))[0]
     for (let i = 0; i < 3; i++) {
       await p.reload(); await p.waitForSelector('#rail .pack')
@@ -246,9 +243,7 @@ async function main() {
     const p2 = await ctx.newPage(); await p2.goto(URL_); await p2.waitForSelector('#rail .pack')
     const go = async (p) => {
       await p.click('#draw')
-      // 兩邊競爭：先到的分頁看到確認畫面，後到的可能直接看到「已領取」的結果
-      const first = await Promise.race([p.waitForSelector('#reveal').then(() => 'reveal'), p.waitForSelector('.sg-scene').then(() => 'scene')])
-      if (first === 'reveal') await p.click('#reveal').catch(() => {})
+      await p.waitForSelector('.sg-scene', { timeout: 6000 })
     }
     await Promise.all([go(p1), go(p2)])
     await p1.waitForTimeout(1500)
@@ -261,7 +256,7 @@ async function main() {
     const got = []
     for (let d = 0; d < 4; d++) {
       await p.evaluate((t) => window.__shiguang.setNow(t), Date.parse('2026-03-01T10:00:00+08:00') + d * DAY)
-      await p.click('#draw'); await p.click('#reveal'); await p.waitForSelector('.sg-scene', { timeout: 6000 })
+      await p.click('#draw'); await p.waitForSelector('.sg-scene', { timeout: 6000 })
       await p.keyboard.press('Escape'); await p.waitForTimeout(150)
       got.push(Object.values(await claims(p)).at(-1))
     }
@@ -272,10 +267,10 @@ async function main() {
 
   await dailyTest('台北午夜邊界：23:59 與 00:00 分屬不同天', async () => {
     const p = await open({}, '?now=2026-03-01T23:59:00%2B08:00')
-    await p.click('#draw'); await p.click('#reveal'); await p.waitForSelector('.sg-scene'); await p.keyboard.press('Escape')
+    await p.click('#draw'); await p.waitForSelector('.sg-scene'); await p.keyboard.press('Escape')
     eq(Object.keys(await claims(p)), ['2026-03-01'])
     await p.evaluate(() => window.__shiguang.setNow('2026-03-02T00:00:00+08:00'))
-    eq(await p.textContent('#draw'), '我已讀完 10 章', '換日後可再抽')
+    eq(await p.textContent('#draw'), '開始禱告', '換日後可再抽')
     await p.context().close()
   })
 
@@ -363,7 +358,7 @@ async function main() {
 
   await dailyTest('收藏只顯示已領取的卡，且寫入的是 cardId 不是陣列位置', async () => {
     const p = await open()
-    await p.click('#draw'); await p.click('#reveal'); await p.waitForSelector('.sg-scene'); await p.keyboard.press('Escape')
+    await p.click('#draw'); await p.waitForSelector('.sg-scene'); await p.keyboard.press('Escape')
     await p.click('#album'); await p.waitForSelector('.grid button')
     eq(await p.locator('.grid button').count(), 1)
     const id = await p.getAttribute('.grid button', 'data-card-id')
