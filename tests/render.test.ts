@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { CUSTOM_MOTION_MODULES, PRESETS } from '../src/render/manifest'
 import { customMotionNames } from '../src/render/motion/custom'
 import { presetKeyframes } from '../src/render/motion/layers'
-import { renderCard } from '../src/render/renderCard'
+import { renderCard, splitClauses } from '../src/render/renderCard'
 import type { PublishedCards } from '../src/core/types'
 import { makeCard, ROOT, sampleFile } from './helpers'
 
@@ -28,6 +28,26 @@ describe('動畫預設（純函式）', () => {
   })
   it('flow 位移剛好一個圖塊（-50%）', () => {
     expect(presetKeyframes({ target: 'extra:waves', preset: 'flow' }).keyframes[1]).toEqual({ translate: '-50% 0' })
+  })
+})
+
+describe('卡面文字依標點斷行', () => {
+  it('在標點後切成子句，標點留在句尾，合併後等於原文', () => {
+    expect(splitClauses('受傷的過去沒有被白費，饒恕能讓生命重新得自由。')).toEqual(['受傷的過去沒有被白費，', '饒恕能讓生命重新得自由。'])
+    expect(splitClauses('我見主坐在高高的寶座上。他的衣裳垂下，遮滿聖殿。')).toEqual(['我見主坐在高高的寶座上。', '他的衣裳垂下，', '遮滿聖殿。'])
+    expect(splitClauses('他說：「要有光！」就有了光。').join('')).toBe('他說：「要有光！」就有了光。')
+    expect(splitClauses('沒有標點的一句話')).toEqual(['沒有標點的一句話'])
+    expect(splitClauses('')).toEqual([])
+  })
+  it('渲染後 verse／line 的文字內容與原文完全相同（不多不少），且以子句為單位', async () => {
+    const card = makeCard({ verse: '從前你們的意思是要害我，但神的意思原是好的', line: '受傷的過去沒有被白費，饒恕能讓生命重新得自由。' })
+    const d = document.createElement('div'); document.body.append(d)
+    const h = renderCard(d, card, { manifest: null, reducedMotion: true })
+    await h.ready
+    expect(d.querySelector('.sg-verse')!.textContent).toBe(card.verse)
+    expect(d.querySelector('.sg-copy > span')!.textContent).toBe(card.line)
+    expect(d.querySelectorAll('.sg-verse .sg-cl').length).toBe(2)
+    h.destroy()
   })
 })
 

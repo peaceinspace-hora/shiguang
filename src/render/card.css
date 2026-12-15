@@ -75,9 +75,11 @@
 }
 .sg-copy > * { position: relative }
 .sg-copy strong { font-size: 6.35cqw; line-height: 1.1; color: #ffdf9c; letter-spacing: .17em }
-.sg-copy .sg-verse { text-wrap: balance; line-height: 1.24 }
-.sg-copy small { color: #ebc88d; font: 3.65cqw/1.15 Georgia, "PingFang TC", serif; letter-spacing: .08em }
-.sg-copy span { color: #e0eaf4; font: 4.12cqw/1.2 "PingFang TC", "Noto Sans TC", sans-serif; letter-spacing: 0 }
+.sg-copy .sg-verse { text-wrap: balance; line-height: 1.24; font-size: calc(4.6cqw * var(--sg-fit, 1)) }
+.sg-copy small { color: #ebc88d; font: calc(3.65cqw * var(--sg-fit, 1))/1.15 Georgia, "PingFang TC", serif; letter-spacing: .08em }
+.sg-copy .sg-cl { display: inline-block; max-width: 100%; font: inherit; font-style: normal; color: inherit; letter-spacing: inherit }
+.sg-copy > span { text-wrap: balance }
+.sg-copy > span { color: #e0eaf4; font: calc(4.12cqw * var(--sg-fit, 1))/1.2 "PingFang TC", "Noto Sans TC", sans-serif; letter-spacing: 0 }
 
 /* ---- 浮出層：與畫窗同位置，不裁切 ---- */
 .sg-depth { inset: 2.4% 3.6% auto; height: 71.4%; transform: translateZ(3px) }

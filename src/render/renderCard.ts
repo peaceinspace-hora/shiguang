@@ -44,6 +44,31 @@ export interface RenderHandle {
   destroy(): void
 }
 
+/**
+ * 依標點把一段中文拆成「子句」（標點留在句尾）。卡面文字換行時只在子句之間斷行，
+ * 例如「受傷的過去沒有被白費，／饒恕能讓生命重新得自由。」，不會把一句拆在字中間。
+ * 子句本身太長放不下時仍會在子句內自然換行。
+ */
+export function splitClauses(text: string): string[] {
+  return text.split(/(?<=[，、；：。？！,;:!?][」』）)]?)/).filter((x) => x !== '')
+}
+/**
+ * 文字區放不下時，把經文／白話句／出處的字級等比縮小（最多縮到 72%），直到放得下為止。
+ * 依標點斷行有時會比自然換行多一行，這是為了保證文字不被截掉。
+ */
+export function fitCopy(copy: HTMLElement): number {
+  let v = 1
+  copy.style.setProperty('--sg-fit', '1')
+  while (v > 0.72 && copy.scrollHeight > copy.clientHeight + 1) { v = Math.round((v - 0.03) * 100) / 100; copy.style.setProperty('--sg-fit', String(v)) }
+  return v
+}
+/** 建立「依標點斷行」的文字節點；textContent 與原文完全相同。 */
+function clauseText<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text: string): HTMLElementTagNameMap[K] {
+  const e = el(tag, cls)
+  for (const c of splitClauses(text)) { const i = document.createElement('i'); i.className = 'sg-cl'; i.textContent = c; e.append(i) }
+  return e
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag)
   if (cls) e.className = cls
@@ -88,11 +113,18 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
   const copy = el('div', 'sg-copy')
   copy.append(
     el('strong', '', card.title),
-    el('div', 'sg-verse', card.verse),
+    clauseText('div', 'sg-verse', card.verse),
     el('small', '', `${card.reference}　✦　${card.cardId} / ${TOTAL_CARDS}`),
-    el('span', '', card.line),
+    clauseText('span', '', card.line),
   )
   inner.append(windowEl, copy)
+  if (typeof ResizeObserver !== 'undefined') {
+    let raf = 0
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitCopy(copy)) })
+    ro.observe(copy)
+    cleanups.push(() => { ro.disconnect(); cancelAnimationFrame(raf) })
+    void document.fonts?.ready.then(() => fitCopy(copy))
+  }
   cardEl.append(inner)
   const depth = el('div', 'sg-depth')
   const glints = el('div', `sg-glints r${rank}`); glints.setAttribute('aria-hidden', 'true')
