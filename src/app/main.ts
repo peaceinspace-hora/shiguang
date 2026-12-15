@@ -224,7 +224,7 @@ async function boot() {
       return
     }
     draw.disabled = false
-    draw.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg>')
+    draw.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.6L20 10l-4.4 3.6L17 19l-5-3-5 3 1.4-5.4L4 10l5.8-1.4z"/></svg>')
     draw.append('開始禱告')
     $('#hint').textContent = '選一張卡，領受今天給你的話'
     $('#note').textContent = '不限次數　·　想禱告時就來抽一張'
@@ -257,7 +257,8 @@ async function boot() {
     rail, counter: $('#deck-counter'), reduced, isBusy: () => busy, onActivate: () => draw.click(),
     onMove: (slot) => sound.tone(430 + (slot % 4) * 36),
   })
-  if (LETTER) $('#deck-counter small')?.remove() // 不顯示「共 21 張」
+  // 禱告．拾光：卡背可無限滑動，不顯示張數或編號（抽到哪張卡與滑到哪一張卡背無關，全部隨機）
+  if (LETTER) { const c = $('#deck-counter'); c.style.visibility = 'hidden'; c.removeAttribute('aria-live') }
   $('#prev').onclick = () => deck.move(-1)
   $('#next').onclick = () => deck.move(1)
 
@@ -326,3 +327,8 @@ async function boot() {
 
 void boot()
 export type { Card }
+
+// PWA：只在正式建置註冊 Service Worker（開發模式不註冊，避免快取干擾）
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* 不支援或被封鎖時略過 */ }) })
+}

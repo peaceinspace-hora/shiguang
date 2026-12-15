@@ -92,3 +92,8 @@ async function boot() {
   render()
 }
 void boot()
+
+// PWA：只在正式建置註冊 Service Worker（開發模式不註冊，避免快取干擾）
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* 不支援或被封鎖時略過 */ }) })
+}

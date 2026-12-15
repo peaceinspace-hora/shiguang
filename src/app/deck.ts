@@ -34,7 +34,8 @@ export function createDeck(o: DeckOptions): Deck {
   const packs = Array.from({ length: DECK_SLOTS }, (_, i) => {
     const b = document.createElement('button')
     b.className = 'pack'
-    b.setAttribute('aria-label', `第 ${i + 1} 張卡背`)
+    b.setAttribute('aria-label', '卡背')
+    b.dataset.slot = String(i + 1) // 內部編號（不顯示給使用者）
     b.innerHTML = '<div class="back"></div>'
     ;(b as HTMLButtonElement & { off?: boolean; deckSlot?: number }).off = false
     b.onclick = (e) => {

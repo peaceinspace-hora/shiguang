@@ -135,7 +135,8 @@ async function main() {
   await letterTest('禱告．拾光：不限次數連抽 8 次，不需確認讀經、沒有每日限制、不寫入任何紀錄', async () => {
     const p = await open()
     ok((await p.textContent('#draw')).includes('禱告'), '按鈕文字')
-    ok(!/21/.test(await p.textContent('#hint')) && !/21/.test(await p.textContent('#deck-counter')), '文字不再出現「21 張」')
+    ok(!/21 ?張|第 \d+ 張|共 \d+ 張/.test(await p.evaluate(() => document.body.innerText)), '畫面上不顯示卡背張數或編號')
+    ok(await p.locator('#deck-counter').isHidden() || (await p.evaluate(() => getComputedStyle(document.querySelector('#deck-counter')).visibility)) === 'hidden', '計數器隱藏')
     ok(!(await p.textContent('#hint')).includes('讀完 10 章'), '不再要求讀完 10 章')
     await p.click('#draw'); await p.waitForSelector('.sg-scene', { timeout: 6000 })
     const nos = []
@@ -166,10 +167,10 @@ async function main() {
     eq(await p.locator('#rail .pack').count(), 21)
     await p.waitForTimeout(1200) // 等開場滑入動畫結束
     const seen = new Set()
-    for (let i = 0; i < 21; i++) { seen.add(await p.textContent('#deck-counter b')); await p.click('#next'); await p.waitForTimeout(650) }
+    for (let i = 0; i < 21; i++) { seen.add(await p.getAttribute('.pack.chosen', 'data-slot')); await p.click('#next'); await p.waitForTimeout(650) }
     await p.waitForTimeout(500)
     eq(seen.size, 21, '21 個不同位置')
-    eq(await p.textContent('#deck-counter b'), '第 1 張')
+    eq(await p.getAttribute('.pack.chosen', 'data-slot'), '1')
     await p.context().close()
   })
 
@@ -280,7 +281,7 @@ async function main() {
 
   await test('手機：觸控拖動卡背會換位置、點中間卡開始抽卡', async () => {
     const p = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })
-    const before = await p.textContent('#deck-counter b')
+    const before = await p.getAttribute('.pack.chosen', 'data-slot')
     const box = await p.locator('#rail').boundingBox()
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2
     const cdp = await p.context().newCDPSession(p)
@@ -289,7 +290,7 @@ async function main() {
     for (let i = 1; i <= 8; i++) { await touch('touchMove', cx + 90 - i * 22); await p.waitForTimeout(16) }
     await touch('touchEnd', cx - 90)
     await p.waitForTimeout(900)
-    ok((await p.textContent('#deck-counter b')) !== before, '拖動後位置應改變')
+    ok((await p.getAttribute('.pack.chosen', 'data-slot')) !== before, '拖動後位置應改變')
     await p.context().close()
   })
 

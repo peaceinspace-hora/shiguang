@@ -51,3 +51,10 @@ if (fs.existsSync(mp)) {
   if (fs.existsSync(classic)) scan(classic)
 }
 console.log(`✓ prune-dist：保留 ${keep.size} 張卡的美術，移除 ${removed} 張未發布卡的美術、${unused} 個未被 manifest 引用的檔案`)
+
+// 把建置時間寫進 Service Worker，讓新版部署後舊的快取自動作廢
+const swPath = path.join(dist, 'sw.js')
+if (fs.existsSync(swPath)) {
+  fs.writeFileSync(swPath, fs.readFileSync(swPath, 'utf8').replace("const VERSION = '__BUILD__'", `const VERSION = '${new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 14)}'`))
+  console.log('✓ sw.js 已寫入建置版本')
+}
