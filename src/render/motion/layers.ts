@@ -45,6 +45,7 @@ export function startLayerMotion(ctx: MotionContext): MotionController | null {
   const m = ctx.motion
   if (m.kind !== 'layers' || ctx.reduced || typeof Element.prototype.animate !== 'function') return null
   const anims: Animation[] = []
+  const clean: Array<() => void> = []
   for (const l of m.layers) {
     const el = ctx.layers.get(l.target)
     if (!el) continue // 缺圖層：略過該項，不影響其他
@@ -52,9 +53,29 @@ export function startLayerMotion(ctx: MotionContext): MotionController | null {
     const duration = clamp(l.periodSec ?? 6, 1, 60) * 1000
     el.style.transformOrigin = spec.transformOrigin
     el.style.willChange = 'transform, opacity'
-    anims.push(el.animate(spec.keyframes, {
-      duration, iterations: Infinity, easing: spec.easing, delay: -clamp(l.phase ?? 0, 0, 1) * duration,
-    }))
+    const play = (node: HTMLElement, frames: Keyframe[], easing = spec.easing, ms = duration) => {
+      anims.push(node.animate(frames, {duration: ms, iterations: Infinity, easing, delay: -clamp(l.phase ?? 0, 0, 1) * ms}))
+    }
+    if (l.target === 'extra:bolt' && Number(ctx.cardId) === 30) {
+      // Two different discharges in 29 seconds. No repeated strobe.
+      play(el, [0,.093,.1,.115,.16,.62,.63,.65,.74,1].map((offset,i)=>({offset,opacity:[0,0,.87,.36,0,0,.62,.23,0,0][i] ?? 0})), 'linear', 29000)
+    } else if (l.target === 'extra:rain' && Number(ctx.cardId) === 28) {
+      const old = el.style.cssText
+      Object.assign(el.style,{width:'100%',height:'200%',left:'0',top:'-100%',backgroundRepeat:'repeat-y',backgroundSize:'100% 50%'})
+      play(el,[{translate:'0 0'},{translate:'0 50%'}],'linear')
+      clean.push(()=>{el.style.cssText=old})
+    } else if (l.target.startsWith('extra:wings-') && Number(ctx.cardId) === 32) {
+      const split = 100*(l.pivot?.[0] ?? .5)
+      const right = el.cloneNode(true) as HTMLElement
+      el.after(right)
+      el.style.clipPath = 'inset(0 '+(100-split)+'% 0 0)'
+      right.style.clipPath = 'inset(0 0 0 '+split+'%)'
+      for (const [node,dir] of [[el,-1],[right,1]] as const)
+        play(node,[0,1,0].map(t=>({rotate:(dir*(t*8-3))+'deg',scale:(1-.06*t)+' 1'})))
+      clean.push(()=>{el.style.clipPath='';right.remove()})
+    } else if (['extra:sparks','extra:heat','extra:incense','extra:motes','extra:smoke'].includes(l.target)) {
+      play(el,[{translate:'0 3%',opacity:0},{translate:'0 0',opacity:1,offset:.4},{translate:'1% -6%',opacity:0}],'linear')
+    } else play(el,spec.keyframes)
   }
   if (!anims.length) return null
   return {
@@ -62,6 +83,7 @@ export function startLayerMotion(ctx: MotionContext): MotionController | null {
     resume: () => anims.forEach((a) => a.play()),
     destroy: () => {
       anims.forEach((a) => a.cancel())
+      clean.splice(0).forEach(f=>f())
       anims.length = 0
       for (const l of m.layers) {
         const el = ctx.layers.get(l.target)
