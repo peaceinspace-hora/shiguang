@@ -2,8 +2,8 @@
  "schemaVersion": 1,
  "mode": "production",
  "gate": "art-ready",
- "builtAt": "2026-12-15T00:41:32.980Z",
- "source": "cards-v08.json",
+ "builtAt": "2026-12-15T01:21:05.529Z",
+ "source": "cards-v14.json",
  "cards": [
   {
    "cardId": "001",
