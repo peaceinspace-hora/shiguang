@@ -135,6 +135,12 @@
   mix-blend-mode: screen; opacity: var(--amount, 0); mask-image: var(--foil, none); mask-size: cover;
 }
 .sg-layer.film::before { filter: saturate(1.4) }
+/* 去背物件層：材質膜只出現在物件的不透明區域（Epic 另外與顆粒遮罩相交） */
+.sg-layer.film.alpha::before { mask-image: var(--sg-alpha); mask-size: 100% 100%; mask-repeat: no-repeat; -webkit-mask-image: var(--sg-alpha); -webkit-mask-size: 100% 100% }
+.sg-plane[data-rank="2"] .sg-layer.film.alpha::before {
+  mask-image: var(--sg-alpha), var(--foil, linear-gradient(#fff, #fff)); mask-size: 100% 100%, cover; mask-composite: intersect;
+  -webkit-mask-image: var(--sg-alpha), var(--foil, linear-gradient(#fff, #fff)); -webkit-mask-size: 100% 100%, cover; -webkit-mask-composite: source-in;
+}
 .sg-relief .sg-layer.film::before { opacity: var(--subject, 0) }
 .sg-card::before { opacity: var(--edge, 0) }
 .sg-copy::before {

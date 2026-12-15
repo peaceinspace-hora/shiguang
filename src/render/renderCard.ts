@@ -276,7 +276,10 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
       const wrap = el('div', `sg-relief ${r.depth}`)
       let layer: HTMLElement
       if (r.src) {
-        const l = makeImgLayer(urlFor(assetBase, art, r.src), `relief:${r.id}`, 'film')
+        const reliefUrl = urlFor(assetBase, art, r.src)
+        const l = makeImgLayer(reliefUrl, `relief:${r.id}`, 'film alpha')
+        // 材質膜（film）要貼著物件的透明輪廓，不能蓋滿整個畫布：用同一張圖的透明度當遮罩
+        l.box.style.setProperty('--sg-alpha', cssUrl(reliefUrl))
         layer = l.box
         jobs.push(l.ok.then((ok) => { if (!ok) wrap.remove(); return ok }))
       } else if (r.clip) {
