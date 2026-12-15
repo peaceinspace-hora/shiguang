@@ -2,6 +2,7 @@ import './app.css'
 import { Catalog } from '../core/catalog'
 import { DailyService, webLocks } from '../core/daily'
 import { migrateLegacyDemo } from '../core/legacy'
+import { MemoryStorage } from '../core/store'
 import type { Card, CardId, PublishedCards } from '../core/types'
 import { RARITIES, TOTAL_CARDS } from '../core/types'
 import { getCardArt, loadManifest, thumbUrl, backUrl, cssUrl, renderCard, type ArtManifest, type RenderHandle } from '../render'
@@ -11,6 +12,13 @@ import { createSound } from './sound'
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector(q) as T
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+/**
+ * 抽卡機制：
+ *  - 'letter'（預設，「天父的信」）：不限次數、隨時可抽，不需確認讀經；收藏改為「卡牌總覽」（列出全部已上線的卡）。
+ *  - 'daily'：原本的每日一抽（台北午夜換日、需確認讀完 10 章、收藏只存抽過的卡）。建置時設 VITE_DRAW_MODE=daily 可切回。
+ */
+const MODE: 'letter' | 'daily' = import.meta.env.VITE_DRAW_MODE === 'daily' ? 'daily' : 'letter'
+const LETTER = MODE === 'letter'
 const ASSET_BASE = (import.meta.env.VITE_ART_BASE as string | undefined) ?? './art/'
 
 /** 以 DOM API 建立元素（文字一律用 textContent，不拼 HTML，避免卡片文字被當成標籤）。 */
@@ -44,8 +52,9 @@ async function boot() {
   // ---- 時鐘（預覽版可用 ?now= 或 __shiguang.setNow 模擬跨日）----
   let nowOverride: number | null = null
   const clock = () => nowOverride ?? Date.now()
-  const svc = new DailyService({ storage: localStorage, catalog, clock, locks: webLocks })
-  migrateLegacyDemo(localStorage, svc.load(), catalog.legacyMap)
+  // 天父的信模式不保存任何抽卡紀錄（記憶體儲存，重新整理就清空）
+  const svc = new DailyService({ storage: LETTER ? new MemoryStorage() : localStorage, catalog, clock, locks: webLocks })
+  if (!LETTER) migrateLegacyDemo(localStorage, svc.load(), catalog.legacyMap)
 
   const sound = createSound($('#sound'))
   const modal = $<HTMLDialogElement>('#modal')
@@ -81,16 +90,23 @@ async function boot() {
   function view(id: CardId, mode: 0 | 1 | 2, list?: CardId[]) {
     const card = catalog.get(id)
     if (!card) return
-    const tagText = ['今日的祝福', '卡面預覽', '我的收藏'][mode]
+    const tagText = [LETTER ? '天父的信' : '今日的祝福', '卡面預覽', '我的收藏'][mode]
     const stage = h('div', { class: 'stage' })
     const flipBtn = h('button', { class: 'fliptip' }, '↻　查看背面')
     const pauseBtn = h('button', { class: 'pauseWaves', hidden: '' }, 'Ⅱ　暫停動畫')
     const tools = h('div', { class: 'actions' }, flipBtn, pauseBtn)
     const nodes: Node[] = [h('div', { class: 'tag' }, tagText ?? ''), stage, tools]
     if (mode === 0) {
-      const toAlbum = h('button', { class: 'main' }, '查看我的收藏')
-      toAlbum.onclick = () => gallery(false)
-      nodes.push(toAlbum, h('div', { class: 'note' }, '已自動收藏，明天再來領取祝福'))
+      if (LETTER) {
+        const again = h('button', { class: 'main' }, '再抽一封')
+        again.onclick = () => { modal.close(); setTimeout(() => letterDraw(), 0) }
+        const toAll = h('button', { class: 'link' }, '卡牌總覽'); toAll.onclick = () => { location.href = 'gallery.html' }
+        nodes.push(again, toAll, h('div', { class: 'note' }, '不限次數，隨時可以再抽一封'))
+      } else {
+        const toAlbum = h('button', { class: 'main' }, '查看我的收藏')
+        toAlbum.onclick = () => gallery(false)
+        nodes.push(toAlbum, h('div', { class: 'note' }, '已自動收藏，明天再來領取祝福'))
+      }
     } else {
       const acts = h('div', { class: 'actions' })
       if (mode === 1 && list && list.length > 1) {
@@ -160,6 +176,12 @@ async function boot() {
 
   // ---- 每日抽卡 ----
   function refresh() {
+    if (LETTER) return refreshLetter()
+    document.title = '拾光聖典 · 每日恩典卡'
+    $('main section h1').textContent = '今日恩典卡'
+    $('main section .tag').textContent = 'DAILY GRACE'
+    const dailyAlbum = [...$('#album').childNodes].find((n) => n.nodeType === 3)
+    if (dailyAlbum) dailyAlbum.textContent = '我的收藏'
     const claimed = svc.claimedToday()
     const visible = claimed !== null && catalog.has(claimed)
     $('#count').textContent = `${svc.visibleOwned().length} / ${TOTAL_CARDS}`
@@ -185,8 +207,48 @@ async function boot() {
     $('#note').textContent = note
     scheduleDayChange()
   }
+  function refreshLetter() {
+    document.title = '拾光聖典 · 天父的信'
+    $('main section h1').textContent = '天父的信'
+    $('main section .tag').textContent = 'A LETTER FOR YOU'
+    const albumBtn = $('#album')
+    const txt = [...albumBtn.childNodes].find((n) => n.nodeType === 3)
+    if (txt) txt.textContent = '卡牌總覽'
+    $('#count').textContent = `${catalog.size} 張`
+    $('#preview-link').hidden = true
+    draw.textContent = ''
+    if (catalog.size === 0) {
+      draw.append('尚無可抽的卡片'); draw.disabled = true
+      $('#hint').textContent = '卡片陸續上線中，目前還沒有可抽的卡片。'
+      $('#note').textContent = '不限次數，想收到時就來抽一封'
+      return
+    }
+    draw.disabled = false
+    draw.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg>')
+    draw.append('打開天父的信')
+    $('#hint').textContent = `從 ${DECK_SLOTS} 張卡背中選一張，打開今天給你的信`
+    $('#note').textContent = '不限次數　·　想收到時就來抽一封'
+  }
+  /** 天父的信：從全部已上線的卡中隨機抽一張（不連續抽到同一張），不計次、不存檔。 */
+  let lastLetter: CardId | null = null
+  function pickLetter(): CardId | null {
+    const ids = catalog.ids()
+    if (ids.length === 0) return null
+    const pool = ids.length > 1 ? ids.filter((i) => i !== lastLetter) : ids
+    const buf = new Uint32Array(1); crypto.getRandomValues(buf)
+    return pool[buf[0]! % pool.length]!
+  }
+  function letterDraw() {
+    if (busy || draw.disabled) return
+    deck.settle()
+    const id = pickLetter()
+    if (!id) return
+    lastLetter = id
+    play(id)
+  }
   /** 台北午夜自動換日（也在回到頁面、跨分頁寫入時重新檢查）。 */
   function scheduleDayChange() {
+    if (LETTER) return
     clearTimeout(dayTimer)
     dayTimer = window.setTimeout(() => refresh(), Math.min(svc.msUntilNextDay() + 500, 2 ** 31 - 1))
   }
@@ -199,6 +261,7 @@ async function boot() {
   $('#next').onclick = () => deck.move(1)
 
   draw.onclick = async () => {
+    if (LETTER) return letterDraw()
     if (busy || draw.disabled) return
     deck.settle()
     refresh()
@@ -238,7 +301,7 @@ async function boot() {
     setTimeout(() => { busy = false; rail.classList.remove('opening'); refresh(); view(id, 0) }, reduced ? 0 : 1000)
   }
 
-  $('#album').addEventListener('click', () => gallery(false))
+  $('#album').addEventListener('click', () => { if (LETTER) location.href = 'gallery.html'; else gallery(false) })
   $('#preview-link').addEventListener('click', () => gallery(true))
   addEventListener('focus', refresh)
   addEventListener('storage', refresh)
