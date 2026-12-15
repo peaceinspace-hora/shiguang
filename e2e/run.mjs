@@ -94,6 +94,22 @@ async function main() {
       ok(resp.every((r) => !r.url.includes('/assets/art/')), '網址不應落在 /assets/ 底下')
       await ctx.close()
     })
+    await test('卡牌總覽頁（gallery.html）：列出全部已上線的卡、可篩選搜尋、可開啟單卡，關閉後釋放', async () => {
+      const p = await open()
+      const data = await p.evaluate(() => fetch('data/cards.json').then((r) => r.json()))
+      await p.goto(new URL('gallery.html', URL_).href); await p.waitForSelector('.grid button')
+      eq(await p.locator('.grid button').count(), data.cards.length, '總覽張數＝已上線張數')
+      const leg = data.cards.filter((c) => c.rarity === 'Legendary').length
+      await p.click('#chips button[data-rarity="Legendary"]'); eq(await p.locator('.grid button').count(), leg)
+      await p.click('#chips button[data-rarity="all"]')
+      await p.fill('#q', data.cards[0].title); eq(await p.locator('.grid button').count() >= 1, true, '搜尋卡名')
+      await p.fill('#q', '')
+      await p.click('.grid button >> nth=0'); await p.waitForSelector('.sg-scene'); await p.waitForTimeout(800)
+      eq(await p.locator('.sg-fallback').count(), 0)
+      await p.keyboard.press('Escape'); await p.waitForTimeout(300)
+      eq(await p.locator('.sg-scene').count(), 0, '關閉後場景已移除')
+      await p.context().close()
+    })
     await test('正式版：未上線卡的美術不在伺服器上（草稿圖不外流）', async () => {
       const p = await open()
       const info = await p.evaluate(async () => {

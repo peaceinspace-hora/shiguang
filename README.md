@@ -63,6 +63,10 @@ tests/  e2e/        單元測試與瀏覽器測試
 
 `art-overrides.json`：`sync:art` 接入網站時，對個別卡淺層覆寫 manifest 欄位並印出（Codex 的檔案不動）。目前只有 288：改用 `storm-288` 動畫模組（Codex 暫用的 `flow` 分層在 clip 圖層上會出現接縫）。
 
+## 卡牌總覽頁
+
+`gallery.html`（線上：https://peaceinspace-hora.github.io/shiguang/gallery.html ）：列出**全部已上線**的卡，可依稀有度篩選、搜尋卡名／經文／出處／卡號，點開看完整卡面與動畫。首頁沒有連結到它（`noindex`），但**知道網址的人都看得到**——已上線的卡片資料與圖本來就是公開檔案。
+
 ## 內容覆寫
 
 `content-overrides.json`：專案負責人對個別卡文字的決定，建置時套用（不改 Gemini 的檔）。2026-12-15 決定「經文字形以傳統和合本為準」，目前只有 288（「大大的平靜了」）。

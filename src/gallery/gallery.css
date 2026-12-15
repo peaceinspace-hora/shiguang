@@ -1,0 +1,24 @@
+/* 卡牌總覽頁。沿用 app.css 的整體風格；這裡只放總覽專用的排版。 */
+.gallery { padding: 8px 4.2% 60px; max-width: 1240px; margin: 0 auto }
+.gallery h1 { font: bold 32px var(--serif); letter-spacing: 6px; color: #f6dca4; margin: 6px 0 10px }
+.gallery .toolbar { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: center; margin: 20px 0 6px }
+#chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center }
+#chips button { border: 1px solid #dbba7866; color: #f3d79f; background: #09162a91; border-radius: 50px; height: 34px; padding: 0 14px; font-size: 13px; letter-spacing: 1.5px }
+#chips button[aria-pressed="true"] { background: #e5bd79; color: #1a1306; border-color: #e5bd79 }
+#q { height: 36px; min-width: 300px; border-radius: 50px; border: 1px solid #dbba7866; background: #09162a91; color: #fff1cf; padding: 0 16px; font: inherit; letter-spacing: 1px }
+#q::placeholder { color: #8fa0b8 }
+.gallery .grid { grid-template-columns: repeat(6, 1fr); gap: 18px 14px }
+.gallery .grid button { text-align: center }
+.gallery .grid .no { display: block; font: 12px Georgia, serif; letter-spacing: 1.5px; color: #b7a37c; margin-bottom: 2px }
+.gallery .grid .t { display: block; font-size: 14px; color: #fff1cf }
+.gallery .grid small.Legendary { color: #ffd36b }
+.gallery .grid small.Epic { color: #d9a8ff }
+.gallery .grid small.Rare { color: #8fd6ff }
+.gallery .grid small.Common { color: #cdbd9a }
+.gallery .empty { margin: 40px 0 }
+.pill { text-decoration: none }
+@media (max-width: 1000px) { .gallery .grid { grid-template-columns: repeat(4, 1fr) } }
+@media (max-width: 640px) { .gallery .grid { grid-template-columns: repeat(2, 1fr) } .gallery h1 { font-size: 26px } #q { min-width: 100% } }
+
+.gallery > .tag { justify-content: center; display: flex; gap: 10px }
+.gallery > .tag::before { content: ""; width: 64px; height: 1px; background: linear-gradient(90deg, transparent, #edc882) }
