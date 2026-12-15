@@ -30,4 +30,24 @@ if (fs.existsSync(mp)) {
   for (const id of Object.keys(m.cards)) if (!keep.has(id)) delete m.cards[id]
   fs.writeFileSync(mp, JSON.stringify(m))
 }
-console.log(`✓ prune-dist：保留 ${keep.size} 張卡的美術，移除 ${removed} 張未發布卡的美術`)
+// 清掉 manifest 沒有引用的檔案（例如被新版取代的 v1 圖、Codex 留存的舊版本），不隨網站出貨
+let unused = 0
+if (fs.existsSync(mp)) {
+  const m = JSON.parse(fs.readFileSync(mp, 'utf8')) as { shared?: { back?: { src: string } }; cards: Record<string, unknown> }
+  const used = new Set<string>()
+  const walk = (v: unknown): void => {
+    if (typeof v === 'string') { if (/^classic\/.+\.(webp|mp4|webm)$/.test(v)) used.add(v) }
+    else if (Array.isArray(v)) v.forEach(walk)
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk)
+  }
+  walk(m.shared); walk(m.cards)
+  const scan = (dir: string): void => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const f = path.join(dir, e.name)
+      if (e.isDirectory()) { scan(f); if (fs.readdirSync(f).length === 0) fs.rmdirSync(f) }
+      else if (!used.has(path.relative(artDir, f).split(path.sep).join('/')) && !e.name.startsWith('.')) { fs.rmSync(f); unused++ }
+    }
+  }
+  if (fs.existsSync(classic)) scan(classic)
+}
+console.log(`✓ prune-dist：保留 ${keep.size} 張卡的美術，移除 ${removed} 張未發布卡的美術、${unused} 個未被 manifest 引用的檔案`)
