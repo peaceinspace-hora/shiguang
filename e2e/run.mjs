@@ -10,7 +10,7 @@ const { chromium } = require('playwright')
 
 const URL_ = process.env.E2E_URL ?? 'http://127.0.0.1:5173/'
 const MODE = process.env.E2E_MODE ?? 'preview'
-// 抽卡機制：預設「天父的信」（不限次數）；E2E_DRAW=daily 時測每日一抽（需以 VITE_DRAW_MODE=daily 建置）
+// 抽卡機制：預設「禱告．拾光」（不限次數）；E2E_DRAW=daily 時測每日一抽（需以 VITE_DRAW_MODE=daily 建置）
 const DAILY = process.env.E2E_DRAW === 'daily'
 const results = []
 let browser
@@ -132,9 +132,10 @@ async function main() {
     return finish()
   }
 
-  await letterTest('天父的信：不限次數連抽 8 次，不需確認讀經、沒有每日限制、不寫入任何紀錄', async () => {
+  await letterTest('禱告．拾光：不限次數連抽 8 次，不需確認讀經、沒有每日限制、不寫入任何紀錄', async () => {
     const p = await open()
-    ok((await p.textContent('#draw')).includes('天父的信'), '按鈕文字')
+    ok((await p.textContent('#draw')).includes('禱告'), '按鈕文字')
+    ok(!/21/.test(await p.textContent('#hint')) && !/21/.test(await p.textContent('#deck-counter')), '文字不再出現「21 張」')
     ok(!(await p.textContent('#hint')).includes('讀完 10 章'), '不再要求讀完 10 章')
     await p.click('#draw'); await p.waitForSelector('.sg-scene', { timeout: 6000 })
     const nos = []

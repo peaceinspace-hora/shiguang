@@ -14,7 +14,7 @@ const $ = <T extends HTMLElement>(q: string) => document.querySelector(q) as T
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 /**
  * 抽卡機制：
- *  - 'letter'（預設，「天父的信」）：不限次數、隨時可抽，不需確認讀經；收藏改為「卡牌總覽」（列出全部已上線的卡）。
+ *  - 'letter'（預設，「禱告．拾光」）：不限次數、隨時可抽，不需確認讀經；收藏改為「卡牌總覽」（列出全部已上線的卡）。
  *  - 'daily'：原本的每日一抽（台北午夜換日、需確認讀完 10 章、收藏只存抽過的卡）。建置時設 VITE_DRAW_MODE=daily 可切回。
  */
 const MODE: 'letter' | 'daily' = import.meta.env.VITE_DRAW_MODE === 'daily' ? 'daily' : 'letter'
@@ -52,7 +52,7 @@ async function boot() {
   // ---- 時鐘（預覽版可用 ?now= 或 __shiguang.setNow 模擬跨日）----
   let nowOverride: number | null = null
   const clock = () => nowOverride ?? Date.now()
-  // 天父的信模式不保存任何抽卡紀錄（記憶體儲存，重新整理就清空）
+  // 禱告．拾光模式不保存任何抽卡紀錄（記憶體儲存，重新整理就清空）
   const svc = new DailyService({ storage: LETTER ? new MemoryStorage() : localStorage, catalog, clock, locks: webLocks })
   if (!LETTER) migrateLegacyDemo(localStorage, svc.load(), catalog.legacyMap)
 
@@ -90,7 +90,7 @@ async function boot() {
   function view(id: CardId, mode: 0 | 1 | 2, list?: CardId[]) {
     const card = catalog.get(id)
     if (!card) return
-    const tagText = [LETTER ? '天父的信' : '今日的祝福', '卡面預覽', '我的收藏'][mode]
+    const tagText = [LETTER ? '禱告．拾光' : '今日的祝福', '卡面預覽', '我的收藏'][mode]
     const stage = h('div', { class: 'stage' })
     const flipBtn = h('button', { class: 'fliptip' }, '↻　查看背面')
     const pauseBtn = h('button', { class: 'pauseWaves', hidden: '' }, 'Ⅱ　暫停動畫')
@@ -98,10 +98,10 @@ async function boot() {
     const nodes: Node[] = [h('div', { class: 'tag' }, tagText ?? ''), stage, tools]
     if (mode === 0) {
       if (LETTER) {
-        const again = h('button', { class: 'main' }, '再抽一封')
+        const again = h('button', { class: 'main' }, '再抽一張')
         again.onclick = () => { modal.close(); setTimeout(() => letterDraw(), 0) }
         const toAll = h('button', { class: 'link' }, '卡牌總覽'); toAll.onclick = () => { location.href = 'gallery.html' }
-        nodes.push(again, toAll, h('div', { class: 'note' }, '不限次數，隨時可以再抽一封'))
+        nodes.push(again, toAll, h('div', { class: 'note' }, '不限次數，隨時可以再抽一張'))
       } else {
         const toAlbum = h('button', { class: 'main' }, '查看我的收藏')
         toAlbum.onclick = () => gallery(false)
@@ -208,9 +208,9 @@ async function boot() {
     scheduleDayChange()
   }
   function refreshLetter() {
-    document.title = '拾光聖典 · 天父的信'
-    $('main section h1').textContent = '天父的信'
-    $('main section .tag').textContent = 'A LETTER FOR YOU'
+    document.title = '拾光聖典 · 禱告．拾光'
+    $('main section h1').textContent = '禱告．拾光'
+    $('main section .tag').textContent = 'PRAYER ・ GRACE'
     const albumBtn = $('#album')
     const txt = [...albumBtn.childNodes].find((n) => n.nodeType === 3)
     if (txt) txt.textContent = '卡牌總覽'
@@ -220,16 +220,16 @@ async function boot() {
     if (catalog.size === 0) {
       draw.append('尚無可抽的卡片'); draw.disabled = true
       $('#hint').textContent = '卡片陸續上線中，目前還沒有可抽的卡片。'
-      $('#note').textContent = '不限次數，想收到時就來抽一封'
+      $('#note').textContent = '不限次數，想禱告時就來抽一張'
       return
     }
     draw.disabled = false
     draw.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg>')
-    draw.append('打開天父的信')
-    $('#hint').textContent = `從 ${DECK_SLOTS} 張卡背中選一張，打開今天給你的信`
-    $('#note').textContent = '不限次數　·　想收到時就來抽一封'
+    draw.append('開始禱告')
+    $('#hint').textContent = '選一張卡，領受今天給你的話'
+    $('#note').textContent = '不限次數　·　想禱告時就來抽一張'
   }
-  /** 天父的信：從全部已上線的卡中隨機抽一張（不連續抽到同一張），不計次、不存檔。 */
+  /** 禱告．拾光：從全部已上線的卡中隨機抽一張（不連續抽到同一張），不計次、不存檔。 */
   let lastLetter: CardId | null = null
   function pickLetter(): CardId | null {
     const ids = catalog.ids()
@@ -257,6 +257,7 @@ async function boot() {
     rail, counter: $('#deck-counter'), reduced, isBusy: () => busy, onActivate: () => draw.click(),
     onMove: (slot) => sound.tone(430 + (slot % 4) * 36),
   })
+  if (LETTER) $('#deck-counter small')?.remove() // 不顯示「共 21 張」
   $('#prev').onclick = () => deck.move(-1)
   $('#next').onclick = () => deck.move(1)
 
