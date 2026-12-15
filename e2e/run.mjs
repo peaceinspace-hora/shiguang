@@ -68,6 +68,37 @@ async function main() {
     return finish()
   }
 
+  if (MODE === 'production-live') {
+    // 正式版、且至少有一張已上線的卡（先 npm run release 或手動建置，並以 vite preview 提供）
+    await test('正式版（已有上線卡）：可抽卡、沒有預覽標示與除錯鉤子，只有已上線的卡', async () => {
+      const p = await open()
+      const data = await p.evaluate(() => fetch('data/cards.json').then((r) => r.json()))
+      ok(data.mode === 'production' && data.gate === 'art-ready' && data.cards.length > 0, '需要至少 1 張已上線的卡')
+      ok(data.cards.every((c) => c.released === true), '全部都是 released')
+      ok(await p.locator('#env-banner').isHidden(), '不應有預覽橫幅')
+      eq(await p.evaluate(() => typeof window.__shiguang), 'undefined')
+      ok(await p.locator('#draw').isEnabled(), '有卡可抽時按鈕可按')
+      await p.click('#draw'); await p.click('#reveal'); await p.waitForSelector('.sg-scene', { timeout: 6000 })
+      eq(await p.locator('.sg-ribbon').count(), 0, '正式版卡面不應有「未上線／暫代圖」標示')
+      const got = Object.values(await claims(p))[0]
+      ok(data.cards.some((c) => c.cardId === got), '領到的是已上線的卡')
+      await p.context().close()
+    })
+    await test('正式版：未上線卡的美術不在伺服器上（草稿圖不外流）', async () => {
+      const p = await open()
+      const info = await p.evaluate(async () => {
+        const d = await fetch('data/cards.json').then((r) => r.json()); const m = await fetch('art/manifest.json').then((r) => r.json())
+        const live = new Set(d.cards.map((c) => c.cardId)); const other = ['023', '042', '117', '288'].find((x) => !live.has(x))
+        const r = other ? await fetch(`art/classic/${other}/v1/base.webp`) : null
+        return { manifestIds: Object.keys(m.cards), live: [...live], other, status: r ? r.status : null, ctype: r ? r.headers.get('content-type') : null }
+      })
+      eq(info.manifestIds.sort(), info.live.sort(), 'manifest 只列已上線的卡')
+      if (info.other) ok(info.ctype !== 'image/webp', `未上線卡的圖不應可取得（${info.status} ${info.ctype}）`)
+      await p.context().close()
+    })
+    return finish()
+  }
+
   await test('21 個卡背位置：下一張繞一圈回到第 1 張，且每一步都不同', async () => {
     const p = await open()
     eq(await p.locator('#rail .pack').count(), 21)

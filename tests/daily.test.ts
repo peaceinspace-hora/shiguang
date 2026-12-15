@@ -38,17 +38,17 @@ describe('台北換日', () => {
   })
 })
 
-describe('目錄：草稿不發布', () => {
-  it('production 只收 approved', () => {
+describe('目錄：未通過上線閘門不發布', () => {
+  it('production 只收通過上線閘門（released）的卡，status 不影響', () => {
     const f = sampleFile()
-    f.cards[0]!.status = 'approved'
+    f.cards[0]!.released = true
     const prod = new Catalog(f.cards, 'production')
     expect(prod.ids()).toEqual(['023'])
     expect(prod.has('117')).toBe(false)
     const prev = new Catalog(f.cards, 'preview')
     expect(prev.ids()).toEqual(['023', '042', '117', '288'])
   })
-  it('目前 4 張樣卡全是 draft → production 為空', () => {
+  it('目前 4 張樣卡都沒有 released → production 為空', () => {
     expect(new Catalog(sampleFile().cards, 'production').size).toBe(0)
   })
 })
@@ -162,7 +162,7 @@ describe('每日抽卡', () => {
     for (const id of ['001', '002', '003', '004']) expect(counts[id]).toBeGreaterThan(60) // 期望 100
   })
 
-  it('production 沒有任何 approved 卡 → 空卡池，不領卡', async () => {
+  it('production 沒有任何已上線的卡 → 空卡池，不領卡', async () => {
     const { svc } = make({ catalog: new Catalog(sampleFile().cards, 'production') })
     await svc.confirmReading()
     expect((await svc.claimToday()).status).toBe('empty-pool')

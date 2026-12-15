@@ -58,7 +58,7 @@ async function boot() {
   if (preview) {
     const banner = $('#env-banner')
     banner.hidden = false
-    banner.textContent = '預覽版：含未核定草稿與暫代圖，僅供內部測試，請勿公開。'
+    banner.textContent = '預覽版：含尚未上線的卡與暫代圖，僅供內部測試，請勿公開。'
   }
   drawSky($('canvas.stars'))
   let skyTimer = 0
@@ -152,7 +152,7 @@ async function boot() {
     show(...nodes)
     modal.className = ''
   }
-  /** 預覽：每種稀有度取第一張（目錄內有的才列）。正式版只會看到已核定卡。 */
+  /** 預覽：每種稀有度取第一張（目錄內有的才列）。正式版只會看到已上線的卡。 */
   function previewIds(): CardId[] {
     return RARITIES.flatMap((r) => { const c = catalog.all().find((x) => x.rarity === r); return c ? [c.cardId] : [] })
   }
@@ -170,9 +170,9 @@ async function boot() {
     let note = '每天限抽一張　·　台灣時間午夜更新'
     draw.disabled = false
     if (catalog.size === 0) {
-      label = '尚無核定卡片'; icon = false; draw.disabled = true
-      hint = '目前沒有教會核定、可公開的卡片。核定後即可開始。'
-      note = '卡片須經教會審稿核定才會發布'
+      label = '尚無可抽的卡片'; icon = false; draw.disabled = true
+      hint = '卡片陸續上線中，目前還沒有可抽的卡片。'
+      note = '每天限抽一張　·　台灣時間午夜更新'
     } else if (claimed && visible) {
       label = '重看今日抽卡'; icon = false; hint = '今天已抽過，重播會顯示同一張卡'; note = '今日已領取　·　台灣時間午夜更新'
     } else if (claimed) {

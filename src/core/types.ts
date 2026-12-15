@@ -30,6 +30,8 @@ export interface Card {
   motion: string
   status: Status
   reviewNotes: string
+  /** 只由 build-data 的上線閘門寫入（見 scripts/lib/release.ts）；內容檔裡的這個欄位不具效力。 */
+  released?: boolean
 }
 
 export interface CardsFile {
@@ -41,6 +43,8 @@ export interface CardsFile {
 export interface PublishedCards {
   schemaVersion: 1
   mode: 'production' | 'preview'
+  /** 正式版的上線規則：art-ready＝內容通過驗證且美術 status 為 ready（不需教會核定）。 */
+  gate?: 'art-ready'
   builtAt: string
   /** 來源內容檔名，例如 cards-v01.json / approved-v01.json */
   source: string

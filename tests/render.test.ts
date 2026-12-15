@@ -98,40 +98,80 @@ describe('renderCard（jsdom）', () => {
     const h = renderCard(host(), makeCard(), { manifest: null, reducedMotion: true, face: 'back' })
     expect(h.face).toBe('back'); h.destroy()
   })
-  it('showStatus：草稿顯示未核定標示', async () => {
+  it('showStatus：未上線的卡顯示預覽標示，已上線的不顯示', async () => {
     const h = renderCard(host(), makeCard({ status: 'draft' }), { manifest: null, reducedMotion: true, showStatus: true })
     await h.ready
-    expect(document.querySelector('.sg-ribbon')?.textContent).toContain('未核定')
+    expect(document.querySelector('.sg-ribbon')?.textContent).toContain('未上線')
     h.destroy()
-    const a = renderCard(host(), makeCard({ status: 'approved' }), { manifest: null, reducedMotion: true, showStatus: true })
+    const a = renderCard(host(), makeCard({ released: true }), { manifest: null, reducedMotion: true, showStatus: true })
     await a.ready
-    expect(document.querySelector('.sg-ribbon')?.textContent ?? '').not.toContain('未核定')
+    expect(document.querySelector('.sg-ribbon')?.textContent ?? '').not.toContain('未上線')
     a.destroy()
   })
 })
 
-describe('build-data：正式公開資料只能來自 approved', () => {
-  const run = (src: unknown, mode: string) => {
+describe('build-data：上線閘門（內容無 error ＋ 美術 ready；不需教會核定）', () => {
+  type Manifest = { cards: Record<string, { status: string; motion?: { kind: string }; base: { src: string } }> }
+  /** 以暫代圖為底做一份臨時美術資料夾，可改每張卡的 status。 */
+  function artDir(statuses: Record<string, string>, edit?: (m: Manifest, dir: string) => void): string {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'art-'))
+    fs.cpSync(path.join(ROOT, 'art-placeholder'), dir, { recursive: true })
+    const mp = path.join(dir, 'manifest.json')
+    const m = JSON.parse(fs.readFileSync(mp, 'utf8')) as Manifest
+    for (const [id, st] of Object.entries(statuses)) m.cards[id]!.status = st
+    edit?.(m, dir)
+    fs.writeFileSync(mp, JSON.stringify(m))
+    return dir
+  }
+  const run = (src: unknown, mode: string, art?: string) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bd-'))
     const sp = path.join(dir, 'in.json'), out = path.join(dir, 'out.json')
     fs.writeFileSync(sp, JSON.stringify(src))
-    execFileSync('npx', ['tsx', 'scripts/build-data.ts', '--mode', mode, '--source', sp, '--out', out], { cwd: ROOT, stdio: 'pipe' })
+    const args = ['tsx', 'scripts/build-data.ts', '--mode', mode, '--source', sp, '--out', out, ...(art ? ['--art', art] : [])]
+    execFileSync('npx', args, { cwd: ROOT, stdio: 'pipe' })
     return JSON.parse(fs.readFileSync(out, 'utf8')) as PublishedCards
   }
-  it('production 只輸出 approved；preview 全部輸出；legacyMap 一律保留', () => {
+  const ids = (d: PublishedCards) => d.cards.map((c) => c.cardId)
+
+  it('美術 ready 的卡上線（內容 status 仍是 draft，不需 approved）；其餘不上線', () => {
     const f = sampleFile()
-    f.cards[1]!.status = 'approved'; f.cards[1]!.sourceUrl = 'https://example.org/esther'
-    const prod = run(f, 'production')
-    expect(prod.cards.map((c) => c.cardId)).toEqual(['117'])
-    expect(prod.mode).toBe('production')
+    expect(f.cards.every((c) => c.status === 'draft')).toBe(true)
+    const prod = run(f, 'production', artDir({ '023': 'ready', '117': 'ready', '042': 'draft', '288': 'placeholder' }))
+    expect(ids(prod)).toEqual(['023', '117'])
+    expect(prod.mode).toBe('production'); expect(prod.gate).toBe('art-ready')
+    expect(prod.cards.every((c) => c.released === true)).toBe(true)
+    expect(prod.cards.every((c) => c.status === 'draft')).toBe(true) // 不改審稿狀態
     expect(Object.keys(prod.legacyMap)).toHaveLength(4)
-    expect(run(f, 'preview').cards).toHaveLength(4)
   }, 30000)
-  it('目前 4 張全是草稿 → production 輸出 0 張', () => {
-    expect(run(sampleFile(), 'production').cards).toEqual([])
+  it('暫代圖 / 草稿美術 → 輸出 0 張；preview 全部輸出且沒有 released', () => {
+    expect(run(sampleFile(), 'production', artDir({})).cards).toEqual([])
+    const prev = run(sampleFile(), 'preview')
+    expect(prev.cards).toHaveLength(4); expect(prev.cards.some((c) => c.released)).toBe(false)
   }, 30000)
-  it('內容檔驗證失敗時中止，不產生資料', () => {
-    const f = sampleFile(); f.cards[0]!.cardId = '999'
-    expect(() => run(f, 'preview')).toThrow()
+  it('內容檔偽造 released:true 沒有效力', () => {
+    const f = sampleFile(); (f.cards[0] as unknown as Record<string, unknown>).released = true
+    expect(run(f, 'production', artDir({})).cards).toEqual([])
+  }, 30000)
+  it('單張卡內容有 error（簡體字）只擋那一張，其他照常上線', () => {
+    const f = sampleFile(); f.cards[1]!.verse = '这是简体字'
+    const prod = run(f, 'production', artDir({ '023': 'ready', '117': 'ready', '042': 'ready' }))
+    expect(ids(prod)).toEqual(['023', '042'])
+  }, 30000)
+  it('找不到 manifest（沒有任何美術）→ 0 張，不中止', () => {
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'noart-'))
+    expect(run(sampleFile(), 'production', empty).cards).toEqual([])
+  }, 30000)
+  it('ready 但 base 檔案不存在 → 不上線', () => {
+    const d = artDir({ '023': 'ready', '117': 'ready' }, (m, dir) => { fs.rmSync(path.join(dir, m.cards['117']!.base.src)) })
+    expect(ids(run(sampleFile(), 'production', d))).toEqual(['023'])
+  }, 30000)
+  it('Legendary 沒有動畫 → 不上線', () => {
+    const d = artDir({ '288': 'ready' }, (m) => { m.cards['288']!.motion = { kind: 'none' } })
+    expect(run(sampleFile(), 'production', d).cards).toEqual([])
+    expect(ids(run(sampleFile(), 'production', artDir({ '288': 'ready' })))).toEqual(['288'])
+  }, 30000)
+  it('檔案層級錯誤（schemaVersion）才會中止', () => {
+    const f = { ...sampleFile(), schemaVersion: 2 }
+    expect(() => run(f, 'production', artDir({}))).toThrow()
   }, 30000)
 })

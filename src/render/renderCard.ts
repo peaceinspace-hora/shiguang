@@ -20,7 +20,7 @@ export interface RenderOptions {
   /** 資產根路徑（對應 02_ART/），預設 './art/'。 */
   assetBase?: string
   face?: 'front' | 'back'
-  /** 顯示「草稿・未核定／暫代圖」標示（只在預覽版使用）。 */
+  /** 顯示「預覽・未上線／暫代圖」標示（只在預覽版使用）。 */
   showStatus?: boolean
   /** 開場翻入動畫，預設 true（reducedMotion 時一律不播）。 */
   intro?: boolean
@@ -213,7 +213,7 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
     const art: CardArt | undefined = getCardArt(manifest, card.cardId)
     if (opts.showStatus) {
       const notes: string[] = []
-      if (card.status !== 'approved') notes.push(card.status === 'review' ? '審稿中' : '草稿・未核定')
+      if (!card.released) notes.push('預覽・未上線')
       if (!art || art.status === 'placeholder') notes.push('暫代圖')
       if (notes.length) depth.append(el('div', 'sg-ribbon', notes.join('・')))
     }

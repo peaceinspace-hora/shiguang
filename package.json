@@ -8,6 +8,8 @@
     "data": "tsx scripts/build-data.ts",
     "dev": "npm run data -- --mode preview && npm run sync:art -- --placeholder --if-missing && vite",
     "build": "npm run data -- --mode production && tsc --noEmit && vite build && tsx scripts/prune-dist.ts",
+    "release": "tsx scripts/release.ts",
+    "release:status": "tsx scripts/release-status.ts",
     "build:preview": "npm run data -- --mode preview && npm run sync:art -- --placeholder --if-missing && tsc --noEmit && vite build --mode preview",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

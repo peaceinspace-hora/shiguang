@@ -2,7 +2,7 @@
 
 第一期範圍：**經典金繪 classic · 366 張 · 繁體中文和合本 CUV**。每天讀完 10 章，從 21 張卡背中選一張，揭曉今日的恩典卡。
 
-> 狀態（2026-12-14）：卡牌串接規格、驗證器、渲染引擎、每日抽卡邏輯、網站外殼已完成並通過測試；**內容仍是 4 張草稿、美術是暫代圖，尚無教會核定卡片**，因此「正式版」建置目前顯示「尚無核定卡片」——這是設計行為，不是故障。
+> 狀態（2026-12-15）：卡牌串接規格、驗證器、渲染引擎、每日抽卡邏輯、網站外殼、**上線閘門與一鍵上線**已完成並通過測試。**流程 v02：不再等教會核定——內容通過驗證且美術 `ready` 的卡就上線**（見 `docs/process-v02.md`）。目前內容只有 4 張樣卡、美術是暫代圖，所以正式版顯示「尚無可抽的卡片」，這是設計行為，不是故障。
 
 ## 啟動
 
@@ -23,20 +23,22 @@ npm run dev          # 預覽版：含草稿與暫代圖，http://127.0.0.1:5173
 | `npm run validate:cards -- content/cards-v01.json` | 驗證內容檔（加 `--complete` 要求剛好 366 張）|
 | `npm run check:art -- <02_ART 路徑> --cards <cards.json> [--strict]` | 驗證美術交付與 manifest |
 | `npm run sync:art -- <02_ART 路徑>` | 檢查通過後把美術接入 `public/art`（`--placeholder` 使用內建暫代圖）|
-| `npm run build` | **正式版**：只輸出 `approved` 卡片與其美術 → `dist/` |
+| `npm run release -- <02_ART 路徑>` | **一鍵上線**：檢查美術 → 接入 → 正式版資料 → 建置 → 進度（只產生 `dist/`，不部署）|
+| `npm run release:status` | 上線進度 N/366、還差哪些、在等誰（`-- --complete`：366 全上線才成功）|
+| `npm run build` | 正式版建置：只輸出**通過上線閘門**的卡與其美術 → `dist/` |
 | `npm run build:preview` | 預覽版建置（內部測試用，勿公開）|
 
 ## 資料流
 
 ```
-Gemini 起草 → 教會審稿 → content/approved-vNN.json（status: approved）──┐
-Codex 美術 → 02_ART/（manifest-vNN.json）→ check:art → sync:art ──────────┤
-                                                                          ▼
-                                   npm run build（只收 approved）→ dist/（靜態網站）
+Gemini 內容 → content/cards-vNN.json（依卡號順序陸續交）──────────────┐
+Codex 美術 → 02_ART/（manifest-vNN.json，定稿標 status: ready）→ check:art → sync:art ─┤
+                                                                                      ▼
+                          npm run release（上線閘門：內容無 error ＋ 美術 ready）→ dist/（靜態網站）
 ```
 
-- `scripts/build-data.ts`：正式版只取最新 `approved-vNN.json`（沒有就取 `cards-vNN.json`），**且只輸出 `status: approved` 的卡**；預覽版輸出全部。**程式從不修改審稿狀態**。
-- `scripts/prune-dist.ts`：正式版打包後，把未發布卡的美術從 `dist/art` 移除（草稿圖不外流）。
+- `scripts/build-data.ts` ＋ `scripts/lib/release.ts`：正式版取 `content/` 內版本號最大的內容檔，**只輸出通過上線閘門的卡**（內容無 error、美術 `ready`、檔案存在、Legendary 有動畫）；預覽版輸出全部。單張卡不合格只擋那一張。**程式從不修改內容的 status**。
+- `scripts/prune-dist.ts`：正式版打包後，把未上線卡的美術從 `dist/art` 移除（草稿／暫代圖不外流）。
 - 內容檔驗證：卡號 001–366 唯一、稀有度/狀態、CUV 欄位、經文出處可解析（66 卷章數）、簡體字偵測、核定時出處網址必填、Legendary 必須有動畫說明。
 
 ## 目錄
@@ -44,7 +46,7 @@ Codex 美術 → 02_ART/（manifest-vNN.json）→ check:art → sync:art ──
 ```
 content/            內容檔（cards-v01.json 為原稿，勿手改；approved-v01.json 由審稿結果產生）
 art-placeholder/    開發用暫代圖與 manifest（取自舊 Demo，非正式美術）
-docs/               規格：render-contract-v01.1.md（美術串接）、server-design-v01.md（正式版後端設計）、交接文件
+docs/               規格：render-contract-v01.2.md（美術串接）、process-v02.md（簡化流程）、server-design-v01.md（正式版後端設計）、交接文件
 schemas/            manifest JSON Schema 與範例
 src/core/           驗證、卡庫、每日抽卡、時間、儲存、舊 Demo 遷移（純邏輯，有測試）
 src/render/         renderCard() 卡面渲染、動畫（layers/video/custom）、資產載入
@@ -57,10 +59,10 @@ tests/  e2e/        單元測試與瀏覽器測試
 
 1. **身分是模擬的**：`userId` 是瀏覽器隨機字串，收藏存在 localStorage；換裝置／清除資料就沒了。正式版設計見 `docs/server-design-v01.md`，**尚未實作、尚未部署**。
 2. 「已讀完 10 章」目前是按鈕自我確認；正式版需伺服器端確認來源（待教會決定）。
-3. 內容只有 4 張**草稿**樣卡（未核定、不得公開）；美術是暫代圖。`storm-288` 動畫綁定暫代圖座標，正式圖到位後需重新對位。
+3. 內容只有 4 張樣卡；美術是暫代圖。**不再有人工審稿**：經文與出處只經自動驗證，無法確認逐字等於和合本。`storm-288` 動畫綁定暫代圖座標，正式圖到位後需重新對位。
 4. 換日以瀏覽器時鐘判斷台北午夜；正式版改用伺服器時鐘。預覽版可用 `?now=2026-03-01T23:59:00%2B08:00` 或 `window.__shiguang.setNow()` 模擬時間（正式版沒有這些鉤子）。
 5. 只有 classic 一種畫風；其他畫風不在第一期，介面不提供切換。
-6. 沒有後端、沒有部署；專案目前在本機 Git（尚未推到遠端倉庫）。
+6. 沒有後端、**沒有部署**（`release` 只產生 `dist/`，部署位置待專案負責人指定）；專案目前在本機 Git（尚未推到遠端倉庫）。
 
 ## 安全與資料原則
 
