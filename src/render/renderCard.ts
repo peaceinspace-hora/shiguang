@@ -165,8 +165,12 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
     plane.setAttribute('aria-hidden', String(turned))
     rev.setAttribute('aria-hidden', String(!turned))
   }
+  // 翻面期間（約 1.5 秒）暫停所有動畫與昂貴的材質特效（彩虹膜、顆粒遮罩、星塵、投影），
+  // 讓手機把算力全部用在 3D 旋轉上；翻完再恢復。
+  let flipping = false
+  let flipTimer = 0
   const syncRun = () => {
-    const running = !userPaused && !turned && !reduced && !document.hidden && !destroyed
+    const running = !userPaused && !turned && !flipping && !reduced && !document.hidden && !destroyed
     scene.classList.toggle('sg-paused', !running)
     if (!motion) return
     if (running) motion.resume(); else motion.pause()
@@ -189,6 +193,12 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
     turned = want
     applyFace()
     scene.classList.remove('sg-sweep'); void scene.offsetWidth; scene.classList.add('sg-sweep')
+    if (!reduced) {
+      flipping = true
+      scene.classList.add('sg-flipping')
+      clearTimeout(flipTimer)
+      flipTimer = window.setTimeout(() => { flipping = false; scene.classList.remove('sg-flipping'); syncRun() }, 1580)
+    }
     syncRun()
     opts.onFlip?.(turned ? 'back' : 'front')
   }
@@ -367,6 +377,7 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
       state = 'destroyed'
       intro?.cancel(); intro = null
       motion?.destroy(); motion = null
+      clearTimeout(flipTimer)
       cleanups.splice(0).forEach((f) => f())
       scene.getAnimations?.({ subtree: true }).forEach((a) => a.cancel())
       images.splice(0).forEach(releaseImage)

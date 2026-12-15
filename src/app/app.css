@@ -95,6 +95,8 @@ dialog {
   width: min(92vw, 760px); max-height: 94svh; box-shadow: 0 22px 90px #000b; overflow: auto;
 }
 dialog::backdrop { background: #030912ce; backdrop-filter: blur(9px) }
+/* 觸控裝置：背景模糊在 3D 翻轉時很吃效能，改用較深的純色 */
+@media (pointer: coarse) { dialog::backdrop { background: #030912f0; backdrop-filter: none } }
 dialog[open] { animation: dlg .25s ease-out }
 @keyframes dlg { from { opacity: 0; transform: translateY(10px) } }
 .close { position: absolute; right: 12px; top: 12px; width: 36px; height: 36px; font-size: 25px; color: var(--gold); z-index: 5 }

@@ -225,3 +225,16 @@
   mask: linear-gradient(#000 97%, transparent); -webkit-mask: linear-gradient(#000 97%, transparent);
 }
 .sg-seascape .sg-badge { transform: translateZ(25px) }
+
+/* 翻面期間：關掉昂貴特效，只留 3D 旋轉（手機流暢度） */
+.sg-flipping .sg-layer.film::before, .sg-flipping .sg-card::before, .sg-flipping .sg-copy::before,
+.sg-flipping .sg-glints, .sg-flipping .sg-spark, .sg-flipping .sg-window::after { display: none !important }
+.sg-flipping .sg-relief { filter: none !important }
+.sg-flipping * { animation-play-state: paused !important }
+.sg-spin { will-change: transform }
+
+/* 觸控裝置（手機）：Epic 的金箔顆粒遮罩套在多個混合模式圖層上，手機 GPU 負擔很大（翻面、傾斜會卡頓）。
+   手機上改為不套顆粒遮罩的材質膜，保留物件輪廓遮罩與視窗高光；桌面維持完整金箔顆粒。 */
+@media (pointer: coarse) {
+  .sg-plane[data-rank="2"] { --foil: none }
+}
