@@ -14,7 +14,7 @@ const sourcePath = argValue('--source') ? path.resolve(argValue('--source') as s
 const data = readJson(sourcePath) as CardsFile
 const v = validateCardsFile(data)
 const artDir = path.resolve(argValue('--art') ?? path.join(root, 'public/art'))
-const rel = computeRelease({ cards: data.cards ?? [], errors: v.errors.filter((e) => e.cardId), manifest: loadArtManifest(artDir), artDir })
+const rel = computeRelease({ cards: data.cards ?? [], errors: v.errors.filter((e) => e.cardId), manifest: loadArtManifest(artDir), artDir, acceptDraft: hasFlag('--accept-draft') })
 
 const owner: Record<PendingReason, string> = {
   'no-content': 'Gemini（內容）', 'content-error': 'Gemini（修正內容）', 'no-art': 'Codex（美術）',

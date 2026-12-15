@@ -145,9 +145,10 @@ export function validateCardsFile(data: unknown, options: ValidateOptions = {}):
 
     // --- 來源網址 ---
     if (isStr(c.sourceUrl) && c.sourceUrl.trim() !== '') {
-      let okUrl = false
-      try { okUrl = new URL(c.sourceUrl).protocol === 'https:' } catch { /* invalid */ }
-      if (!okUrl) err('SOURCE_URL', 'sourceUrl 必須是 https 網址', label, 'sourceUrl')
+      let proto = ''
+      try { proto = new URL(c.sourceUrl).protocol } catch { /* invalid */ }
+      if (proto !== 'https:' && proto !== 'http:') err('SOURCE_URL', 'sourceUrl 必須是網址（https:// 或 http://）', label, 'sourceUrl')
+      else if (proto === 'http:') warn('SOURCE_HTTP', 'sourceUrl 是 http，建議改用 https', label, 'sourceUrl')
     } else if (isStr(c.sourceUrl)) {
       if (status === 'approved') err('SOURCE_MISSING', '已核定（approved）的卡必須有 sourceUrl 來源網址', label, 'sourceUrl')
       else warn('SOURCE_EMPTY', 'sourceUrl 尚未填寫（核定前必須補上）', label, 'sourceUrl')

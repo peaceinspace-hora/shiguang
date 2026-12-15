@@ -123,11 +123,11 @@ describe('build-data：上線閘門（內容無 error ＋ 美術 ready；不需�
     fs.writeFileSync(mp, JSON.stringify(m))
     return dir
   }
-  const run = (src: unknown, mode: string, art?: string) => {
+  const run = (src: unknown, mode: string, art?: string, extra: string[] = []) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bd-'))
     const sp = path.join(dir, 'in.json'), out = path.join(dir, 'out.json')
     fs.writeFileSync(sp, JSON.stringify(src))
-    const args = ['tsx', 'scripts/build-data.ts', '--mode', mode, '--source', sp, '--out', out, ...(art ? ['--art', art] : [])]
+    const args = ['tsx', 'scripts/build-data.ts', '--mode', mode, '--source', sp, '--out', out, ...(art ? ['--art', art] : []), ...extra]
     execFileSync('npx', args, { cwd: ROOT, stdio: 'pipe' })
     return JSON.parse(fs.readFileSync(out, 'utf8')) as PublishedCards
   }
@@ -169,6 +169,11 @@ describe('build-data：上線閘門（內容無 error ＋ 美術 ready；不需�
     const d = artDir({ '288': 'ready' }, (m) => { m.cards['288']!.motion = { kind: 'none' } })
     expect(run(sampleFile(), 'production', d).cards).toEqual([])
     expect(ids(run(sampleFile(), 'production', artDir({ '288': 'ready' })))).toEqual(['288'])
+  }, 30000)
+  it('--accept-draft：Codex 標 draft 的美術也放行；placeholder 仍不放行', () => {
+    const d = artDir({ '023': 'draft', '117': 'draft', '042': 'placeholder', '288': 'ready' })
+    expect(ids(run(sampleFile(), 'production', d))).toEqual(['288'])
+    expect(ids(run(sampleFile(), 'production', d, ['--accept-draft']))).toEqual(['023', '117', '288'])
   }, 30000)
   it('檔案層級錯誤（schemaVersion）才會中止', () => {
     const f = { ...sampleFile(), schemaVersion: 2 }

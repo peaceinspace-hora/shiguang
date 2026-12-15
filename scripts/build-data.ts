@@ -4,6 +4,7 @@
  *   npm run data -- --mode preview      全部輸出（含草稿、暫代圖），供本機預覽；畫面會標示未上線
  *   --source <file>                      預設取 content/ 下版本號最大的 cards-vNN.json / approved-vNN.json
  *   --art <dir>                          美術資料夾（內含 manifest.json），預設 public/art；只有 production 會用
+ *   --accept-draft                       美術 status 為 draft 也放行（預設只收 ready；placeholder 一律不放行）
  *   --out <file>                         輸出檔，預設 public/data/cards.json
  * 檔案層級的錯誤（格式、schemaVersion）會中止；單張卡的內容錯誤只讓「那一張」待上線，其他卡不受影響。
  * 本腳本不修改來源檔，也不改內容的 status。
@@ -12,7 +13,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { formatIssue, validateCardsFile } from '../src/core/validate'
 import type { Card, CardsFile, PublishedCards } from '../src/core/types'
-import { argValue, readJson, root } from './_shared'
+import { argValue, hasFlag, readJson, root } from './_shared'
 import { computeRelease, loadArtManifest, pickContentFile } from './lib/release'
 
 const mode = (argValue('--mode') ?? 'preview') as 'production' | 'preview'
@@ -38,7 +39,7 @@ if (mode === 'preview') {
   cards = [...data.cards].sort((a, b) => a.cardId.localeCompare(b.cardId))
 } else {
   const artDir = path.resolve(argValue('--art') ?? path.join(root, 'public/art'))
-  const rel = computeRelease({ cards: data.cards, errors: cardErrors, manifest: loadArtManifest(artDir), artDir })
+  const rel = computeRelease({ cards: data.cards, errors: cardErrors, manifest: loadArtManifest(artDir), artDir, acceptDraft: hasFlag('--accept-draft') })
   cards = rel.released
   const bad = rel.pending.filter((p) => p.reason === 'content-error' || p.reason === 'art-file-missing' || p.reason === 'legendary-motion')
   for (const p of bad) console.error(`✗ ${p.cardId} 未上線（${p.reason}）：${p.detail}`)

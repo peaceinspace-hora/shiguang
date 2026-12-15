@@ -37,6 +37,8 @@ export function computeRelease(opts: {
   manifest: ManifestLike | null
   artDir: string
   total?: number
+  /** 預設只收 status=ready；acceptDraft=true 時，Codex 標 draft 的美術也放行（placeholder 一律不放行）。需專案負責人明確要求才使用。 */
+  acceptDraft?: boolean
 }): ReleaseResult {
   const total = opts.total ?? 366
   const byId = new Map(opts.cards.map((c) => [c.cardId, c]))
@@ -52,7 +54,8 @@ export function computeRelease(opts: {
     if (ce) { pending.push({ cardId: id, reason: 'content-error', detail: ce }); continue }
     const art = opts.manifest?.cards?.[id]
     if (!art) { pending.push({ cardId: id, reason: 'no-art', detail: 'manifest 沒有這張卡的美術' }); continue }
-    if (art.status !== 'ready') { pending.push({ cardId: id, reason: 'art-not-ready', detail: `美術 status＝${art.status ?? '（空）'}，需為 ready` }); continue }
+    const okStatus = art.status === 'ready' || (opts.acceptDraft === true && art.status === 'draft')
+    if (!okStatus) { pending.push({ cardId: id, reason: 'art-not-ready', detail: `美術 status＝${art.status ?? '（空）'}，需為 ready${opts.acceptDraft ? '（或 draft）' : ''}` }); continue }
     const missing = [art.base?.src, art.thumb?.src].filter((s): s is string => !s || !fs.existsSync(path.join(opts.artDir, s)))
     if (missing.length) { pending.push({ cardId: id, reason: 'art-file-missing', detail: 'base 或 thumb 檔案不存在' }); continue }
     if (card.rarity === 'Legendary' && (!art.motion || art.motion.kind === 'none' || !card.motion.trim())) {

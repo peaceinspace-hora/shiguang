@@ -17,7 +17,7 @@ describe('parseReference 出處解析', () => {
   it.each([
     '詩篇 23:1', '以斯帖記 4:14 下', '出埃及記 14:14', '馬可福音 4:39 下', '約翰福音 3:16-17',
     '馬可福音 4:35-41', '詩篇 23:1、4', '羅馬書 8:38-39', '約翰一書 4:8', '猶大書 1:24', '詩篇 119:105',
-    '路加福音 1:46-2:7',
+    '路加福音 1:46-2:7', '馬可福音 4:39 下（節錄）', '路加福音 1:38 中（節錄）', '詩篇 27:1 上（節錄）',
   ])('接受 %s', (r) => expect(parseReference(r).ok).toBe(true))
 
   it.each([
@@ -40,6 +40,7 @@ describe('簡體偵測', () => {
     expect(findSimplified('耶和华是我的牧者')).toEqual(['华'])
     expect(findSimplified('耶和華是我的牧者，我必不致缺乏。')).toEqual([])
     expect(findSimplified('王后以斯帖')).toEqual([]) // 「后」繁體也用
+    expect(findSimplified('山谷與幽谷')).toEqual([]) // 「谷」繁體本來就有（山谷）
   })
 })
 
@@ -110,14 +111,17 @@ describe('validateCardsFile', () => {
     expect(codes(r)).toContain('LEGACY_DUP')
   })
 
-  it('approved 必須有 https 來源網址；草稿只警告', () => {
+  it('approved 必須有來源網址；草稿只警告；http 只提醒', () => {
     const draft = validateCardsFile(file(makeCard({ sourceUrl: '' })))
     expect(draft.ok).toBe(true)
     expect(codes(draft)).toContain('SOURCE_EMPTY')
     const appr = validateCardsFile(file(makeCard({ status: 'approved', sourceUrl: '' })))
     expect(appr.ok).toBe(false)
     expect(codes(appr)).toContain('SOURCE_MISSING')
-    expect(codes(validateCardsFile(file(makeCard({ sourceUrl: 'http://x.example/1' }))))).toContain('SOURCE_URL')
+    expect(codes(validateCardsFile(file(makeCard({ sourceUrl: 'not a url' }))))).toContain('SOURCE_URL')
+    const http = validateCardsFile(file(makeCard({ sourceUrl: 'http://x.example/1' })))
+    expect(http.ok).toBe(true) // http 來源可用，只提醒改 https
+    expect(codes(http)).toContain('SOURCE_HTTP')
     expect(validateCardsFile(file(makeCard({ status: 'approved', sourceUrl: 'https://example.org/a' }))).ok).toBe(true)
   })
 

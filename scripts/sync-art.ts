@@ -32,5 +32,16 @@ if (!res.ok) { console.error('✗ 檢查未通過，未同步'); process.exit(1)
 fs.mkdirSync(dest, { recursive: true })
 fs.cpSync(path.join(src, 'classic'), path.join(dest, 'classic'), { recursive: true })
 const mf = pickManifest(src) as string
-fs.copyFileSync(path.join(src, mf), path.join(dest, 'manifest.json'))
+// 本專案覆寫（art-overrides.json）：不改 Codex 的 manifest，只在接入網站時對個別卡的欄位做淺層覆寫，並明確印出。
+const manifest = readJson(path.join(src, mf)) as { cards: Record<string, Record<string, unknown>> }
+const ovPath = path.join(root, 'art-overrides.json')
+if (fs.existsSync(ovPath) && !hasFlag('--no-overrides')) {
+  const ov = readJson(ovPath) as { cards?: Record<string, Record<string, unknown>> }
+  for (const [id, patch] of Object.entries(ov.cards ?? {})) {
+    if (!manifest.cards[id]) continue
+    Object.assign(manifest.cards[id], patch)
+    console.log(`  覆寫 ${id}：${Object.keys(patch).join('、')}（見 art-overrides.json）`)
+  }
+}
+fs.writeFileSync(path.join(dest, 'manifest.json'), JSON.stringify(manifest, null, 1))
 console.log(`✓ 已同步 ${res.cards} 張卡（${mf} → public/art/manifest.json），檢查檔案 ${res.checkedFiles} 個，警告 ${res.issues.length} 個`)

@@ -4,7 +4,7 @@ import { DailyService, webLocks } from '../core/daily'
 import { migrateLegacyDemo } from '../core/legacy'
 import type { Card, CardId, PublishedCards } from '../core/types'
 import { RARITIES, TOTAL_CARDS } from '../core/types'
-import { getCardArt, loadManifest, thumbUrl, backUrl, renderCard, type ArtManifest, type RenderHandle } from '../render'
+import { getCardArt, loadManifest, thumbUrl, backUrl, cssUrl, renderCard, type ArtManifest, type RenderHandle } from '../render'
 import { createDeck, DECK_SLOTS } from './deck'
 import { drawSky } from './sky'
 import { createSound } from './sound'
@@ -39,7 +39,7 @@ async function boot() {
 
   // 卡背圖：首頁 21 張卡背與卡面外框共用
   const back = backUrl(ASSET_BASE, manifest)
-  if (back) document.documentElement.style.setProperty('--sg-back', `url("${back}")`)
+  if (back) document.documentElement.style.setProperty('--sg-back', cssUrl(back))
 
   // ---- 時鐘（預覽版可用 ?now= 或 __shiguang.setNow 模擬跨日）----
   let nowOverride: number | null = null

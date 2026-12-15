@@ -84,6 +84,16 @@ async function main() {
       ok(data.cards.some((c) => c.cardId === got), '領到的是已上線的卡')
       await p.context().close()
     })
+    await test('正式版：卡背圖真的載入（CSS 自訂屬性的相對網址在打包後不會跑到 /assets/ 底下）', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+      const p = await ctx.newPage(); const resp = []
+      p.on('response', (r) => { if (/back\.webp/.test(r.url())) resp.push({ url: r.url(), status: r.status(), type: r.headers()['content-type'] ?? '' }) })
+      await p.goto(URL_); await p.waitForSelector('#rail .pack'); await p.waitForTimeout(1200)
+      ok(resp.length > 0, '應該有請求卡背圖')
+      ok(resp.every((r) => r.status === 200 && r.type.startsWith('image/')), `卡背請求應回傳圖片：${JSON.stringify(resp[0])}`)
+      ok(resp.every((r) => !r.url.includes('/assets/art/')), '網址不應落在 /assets/ 底下')
+      await ctx.close()
+    })
     await test('正式版：未上線卡的美術不在伺服器上（草稿圖不外流）', async () => {
       const p = await open()
       const info = await p.evaluate(async () => {

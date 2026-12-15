@@ -53,3 +53,13 @@ export function releaseImage(img: HTMLImageElement): void {
   img.removeAttribute('srcset')
   img.onload = img.onerror = null
 }
+
+/**
+ * 給 CSS 自訂屬性（--sg-back）用的絕對網址。
+ * 自訂屬性裡的相對 url() 會以「使用 var() 的樣式表」為基準解析；正式版樣式表在 /assets/ 底下，
+ * 相對路徑 ./art/… 會變成 /assets/art/…（找不到）。轉成絕對網址就不受影響。
+ */
+export function cssUrl(u: string): string {
+  const abs = typeof document !== 'undefined' ? new URL(u, document.baseURI).href : u
+  return `url("${abs}")`
+}

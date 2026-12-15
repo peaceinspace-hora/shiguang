@@ -1,7 +1,7 @@
 import './card.css'
 import { hashSeed, seededRandom } from '../core/rng'
 import { RARITIES, TOTAL_CARDS, type Card } from '../core/types'
-import { backUrl, getCardArt, loadImage, loadManifest, releaseImage, urlFor } from './assets'
+import { backUrl, cssUrl, getCardArt, loadImage, loadManifest, releaseImage, urlFor } from './assets'
 import { getGrainUrl } from './grain'
 import type { ArtManifest, CardArt, ExtraLayer, ReliefLayer } from './manifest'
 import { startMotion, type MotionController } from './motion'
@@ -208,7 +208,7 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
     const manifest = opts.manifest !== undefined ? opts.manifest : await loadManifest(assetBase)
     if (destroyed) return
     const back = backUrl(assetBase, manifest)
-    if (back) scene.style.setProperty('--sg-back', `url("${back}")`)
+    if (back) scene.style.setProperty('--sg-back', cssUrl(back))
 
     const art: CardArt | undefined = getCardArt(manifest, card.cardId)
     if (opts.showStatus) {

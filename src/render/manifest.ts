@@ -10,7 +10,7 @@ export const CANVAS = {
 
 /** 單檔大小上限（KB）。v01.1：依實際紙雕金繪紋理量測後放寬。 */
 export const BUDGET_KB = {
-  base: 500, thumb: 60, relief: 350, extra: 250, back: 450, poster: 150, mp4: 2000, webm: 1600,
+  base: 500, thumb: 80, relief: 350, extra: 250, back: 450, poster: 150, mp4: 2000, webm: 1600,
 } as const
 /** 單卡所有檔案總量上限（KB）。 */
 export const CARD_TOTAL_KB = { default: 1200, Legendary: 3000 } as const
