@@ -72,12 +72,15 @@ body.letter .controls { order: 2 }
 body.letter main section:last-of-type { order: 3 }
 body.letter main section:first-of-type .tag { display: none }
 body.letter h1 { margin: 4px 0 6px; letter-spacing: .3em }
-body.letter h1::before { content: "✉"; display: block; font-size: .46em; letter-spacing: 0; color: #cfc8ff; opacity: .85; margin-bottom: 4px }
-body.letter #rail { inset: 0 0 auto 0; height: 56%; mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(transparent 0, #000 7%, #000 78%, transparent 100%); mask-composite: intersect; -webkit-mask-composite: source-in }
-body.letter #rail .pack { --w: min(15vw, 23svh, 270px) }
+body.letter #rail { inset: 0 0 auto 0; height: 64%; mask-image: linear-gradient(90deg, transparent 0, #000 8%, #000 92%, transparent 100%) }
+body.letter #rail .pack { --w: min(12vw, 17svh, 210px) }
+/* 抽卡動畫：以卡片中心為軸（扇形的圓心在卡片下方，動畫時要改回中心）*/
+body.letter #rail.opening .pack { transform-origin: 50% 50% !important }
+body.letter #rail.opening .chosen { animation-name: pullFan }
+@keyframes pullFan { 60% { transform: translateY(-20%) rotate(-3deg) scale(1.15) } 100% { transform: translateY(-20%) rotateY(86deg) scale(1.15); opacity: 0 } }
 body.letter .main { margin: 0 0 10px }
 @media (max-width: 760px) {
   body.letter main { justify-content: space-between; padding: 10px 0 17px }
   body.letter #rail { position: relative; inset: auto; height: auto; flex: 1; width: 100%; mask-image: linear-gradient(transparent, black 11%, black 89%, transparent) }
-  body.letter #rail .pack { --w: min(43vw, 25svh) }
+  body.letter #rail .pack { --w: min(30vw, 21svh) }
 }

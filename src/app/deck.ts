@@ -3,6 +3,15 @@
  * 21 只是「可選位置數」，與卡池大小無關；卡池由資料決定。
  */
 export const DECK_SLOTS = 21
+/** 扇形參數：step＝相鄰兩張相差幾度；reach＝左右各顯示幾張；d＝圓心在卡片下方幾倍卡高；shift＝整體上移的百分比（讓扇形在畫面中垂直置中）。 */
+const fanShift = (step: number, reach: number, d: number) => {
+  const th = ((reach - 1) * step * Math.PI) / 180
+  const bottom = d * (1 - Math.cos(th)) + 0.5 * Math.cos(th) + 0.314 * Math.sin(th) // 邊緣那張卡的下緣（單位：卡高）
+  const top = -0.5 - 0.07 // 正中央那張抬起後的上緣
+  return -100 * ((top + bottom) / 2)
+}
+const FAN_DESKTOP = { step: 8.5, reach: 8.5, d: 1.0, shift: fanShift(8.5, 8.5, 1.0) }
+const FAN_MOBILE = { step: 7.5, reach: 7, d: 0.9, shift: fanShift(7.5, 7, 0.9) }
 const wrap = (n: number) => ((n % DECK_SLOTS) + DECK_SLOTS) % DECK_SLOTS
 
 export interface DeckOptions {
@@ -15,6 +24,8 @@ export interface DeckOptions {
   onMove?(slot: number): void
 }
 export interface Deck {
+  /** 切換版型：false＝首頁的斜排轉盤；true＝半圓弧扇形（天父的信）。 */
+  setFan(on: boolean): void
   move(by: number): void
   /** 目前正中央的位置（0–20） */
   selected(): number
@@ -27,6 +38,7 @@ export function createDeck(o: DeckOptions): Deck {
   counter.innerHTML = '<b></b> <small>共 21 張</small>'
   const current = counter.firstElementChild as HTMLElement
   let target = 0, scrollPos = 0, raf = 0, shown = -1, wheelEnd = 0
+  let fan = false
   let drag: { id: number; x: number; y: number; pos: number; width: number; time: number; v: number } | null = null
   let prevent = false
   const cleanups: Array<() => void> = []
@@ -51,7 +63,8 @@ export function createDeck(o: DeckOptions): Deck {
   function render() {
     const mobile = innerWidth < 761
     const center = Math.round(scrollPos), selected = wrap(center)
-    const reach = mobile ? 7 : Math.min(10.5, Math.max(9, (innerWidth / innerHeight) * 5.4))
+    const F = mobile ? FAN_MOBILE : FAN_DESKTOP
+    const reach = fan ? F.reach : mobile ? 7 : Math.min(10.5, Math.max(9, (innerWidth / innerHeight) * 5.4))
     if (shown !== selected) {
       if (shown >= 0) { packs[shown]!.classList.remove('chosen'); packs[shown]!.removeAttribute('aria-current') }
       current.textContent = `第 ${selected + 1} 張`
@@ -63,8 +76,17 @@ export function createDeck(o: DeckOptions): Deck {
       const slot = wrap(i - selected + 10) - 10, n = slot + center - scrollPos, a = Math.abs(n)
       if (a >= reach) { if (!b.off) { b.style.visibility = 'hidden'; b.off = true } continue }
       if (b.off) { b.style.visibility = ''; b.off = false }
-      if (slot !== b.deckSlot) { b.style.zIndex = String(20 + slot); b.deckSlot = slot }
       const k = Math.exp(-n * n * 2.2)
+      if (fan) {
+        // 半圓弧扇形：每張卡繞著卡片下方的圓心旋轉；正中央那張最高、最上層，並略微抬起放大
+        b.style.zIndex = String(300 - Math.round(a * 12)); b.deckSlot = undefined
+        b.style.transformOrigin = `50% ${(50 + F.d * 100).toFixed(1)}%`
+        b.style.transform = `translateY(${(F.shift - 7 * k).toFixed(2)}%) rotate(${(n * F.step).toFixed(2)}deg) scale(${(1 + 0.07 * k).toFixed(4)})`
+        if (a > reach - 1) b.style.opacity = (reach - a).toFixed(3)
+        else if (b.style.opacity) b.style.opacity = ''
+        continue
+      }
+      if (slot !== b.deckSlot) { b.style.zIndex = String(20 + slot); b.deckSlot = slot }
       const x = n * (mobile ? 22 : 20) + 34 * Math.tanh(n * 1.35)
       const y = n * (mobile ? 3 : 7) + 0.64 * n * n - 6 * k
       const z = n * 4.9 + 13 * k
@@ -137,7 +159,15 @@ export function createDeck(o: DeckOptions): Deck {
   // 開場：卡背從左側滑入
   if (!reduced) { scrollPos = -3; render(); go(0, 900) } else render()
 
+  function setFan(on: boolean) {
+    if (fan === on) return
+    fan = on
+    if (!on) for (const b of packs) { b.style.transformOrigin = ''; b.style.transform = ''; b.deckSlot = undefined; b.style.opacity = '' }
+    render()
+  }
+
   return {
+    setFan,
     move,
     selected: () => wrap(Math.round(scrollPos)),
     settle: () => go(Math.round(scrollPos), 0),
