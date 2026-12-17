@@ -5,7 +5,7 @@
  *  - 其餘（網頁、cards.json、art/manifest.json）→ 網路優先，離線才用快取
  *  - 圖片快取最多保留 600 張，超過就丟掉最舊的
  */
-const VERSION = '20261215164405'
+const VERSION = '20261217011148'
 const SHELL = `shell-${VERSION}`
 const ART = 'art-v1'
 const MAX_ART = 600

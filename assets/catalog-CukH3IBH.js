@@ -1,0 +1,2 @@
+var e=class e{mode;map=new Map;legacyMap;constructor(e,t,n={}){this.mode=t;for(let n of e)t===`production`&&n.released!==!0||this.map.has(n.cardId)||this.map.set(n.cardId,n);this.legacyMap=new Map(Object.entries(n).map(([e,t])=>[Number(e),t]))}static from(t,n=t.mode){return new e(t.cards,n,t.legacyMap)}get size(){return this.map.size}has(e){return this.map.has(e)}get(e){return this.map.get(e)}all(){return[...this.map.values()].sort((e,t)=>e.cardId.localeCompare(t.cardId))}ids(){return this.all().map(e=>e.cardId)}};export{e as t};
+//# sourceMappingURL=catalog-CukH3IBH.js.map

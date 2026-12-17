@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#060e1c">
+  <meta name="robots" content="noindex,nofollow">
+  <title>拾光聖典 · 禱告．拾光（示範版）</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <script type="module" crossorigin src="../assets/demo-Bw_ElA7k.js"></script>
+  <link rel="modulepreload" crossorigin href="../assets/render-T6tK_V_z.js">
+  <link rel="modulepreload" crossorigin href="../assets/sound-4-jtXmY3.js">
+  <link rel="stylesheet" crossorigin href="../assets/render-Bz5mJkLM.css">
+  <link rel="stylesheet" crossorigin href="../assets/demo-BGTzoh8m.css">
+</head>
+<body>
+  <div class="sky"></div><canvas class="stars" aria-hidden="true"></canvas>
+  <div id="demo-banner">示範版　·　登入、資料庫與日期都是模擬的　·　牧師卡與限定卡是示範用假卡</div>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4v19M15 11h14M4 16q11 1 18 12 7-11 18-12v17q-11-1-18 6Q14 32 4 33zM22 28v11M9 22q6 2 10 8m16-8q-6 2-10 8M9 28l7 3m19-3-7 3"/></svg>
+      拾光聖典
+    </div>
+    <nav>
+      <button id="sound" aria-label="音效"></button>
+      <button class="pill" id="letter">天父的信</button>
+      <button class="pill" id="album">集卡冊<small id="count"></small></button>
+      <button class="pill" id="panel-btn">示範控制</button>
+    </nav>
+  </header>
+  <div id="statusbar"></div>
+  <main>
+    <section>
+      <div class="tag">PRAYER ・ GRACE</div>
+      <h1>禱告．拾光</h1>
+      <p id="hint">選一張卡，領受今天給你的話</p>
+    </section>
+    <div id="rail" aria-label="卡背"></div>
+    <div class="controls">
+      <button class="arrow" id="prev" aria-label="上一張卡"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+      <div class="dots" id="deck-counter" aria-live="polite"></div>
+      <button class="arrow next" id="next" aria-label="下一張卡"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+    </div>
+    <section>
+      <button id="draw" class="main"></button>
+      <button id="pastor" class="main alt" hidden></button>
+      <div class="note" id="note"></div>
+    </section>
+  </main>
+
+  <div id="login" hidden>
+    <div class="box">
+      <div class="tag">PRAYER ・ GRACE</div>
+      <h2>禱告．拾光</h2>
+      <p>請先登入，才能領受今天的卡、保存你的集卡冊。</p>
+      <button id="login-btn" class="main">用 LINE 登入（示範）</button>
+      <p class="small">示範版不會真的連到 LINE。正式版只取得加密後的代號，不取得姓名與大頭貼。</p>
+    </div>
+  </div>
+
+  <aside id="panel" hidden>
+    <button class="close" id="panel-close" aria-label="關閉">×</button>
+    <h3>示範控制面板</h3>
+    <p class="small">這個面板只在示範版出現，用來模擬日期與情境；正式版沒有。</p>
+    <label>模擬時間（台北）<input type="datetime-local" id="sim-input"></label>
+    <div class="row"><button id="sim-apply">套用</button><button id="sim-plus">＋1 天</button></div>
+    <h4>快速跳到</h4>
+    <div class="quick" id="quick"></div>
+    <h4>示範設定</h4>
+    <label>期間限定卡每日機率<select id="roll"><option value="0.05">5%（正式規則）</option><option value="0.5">50%（方便示範）</option><option value="1">100%（方便示範）</option></select></label>
+    <label>下一次牧師卡結果<select id="force"></select></label>
+    <h4>情境</h4>
+    <div class="row"><button id="scan">模擬掃描「新年限定」QR</button></div>
+    <div class="row"><button id="logout">登出</button><button id="reset">重置示範資料</button></div>
+  </aside>
+
+  <dialog id="modal"></dialog>
+</body>
+</html>
