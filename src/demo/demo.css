@@ -62,3 +62,22 @@ dialog .msg { white-space: pre-line }
   #demo-banner { font-size: 12px; letter-spacing: 0 }
 }
 dialog:not(.display) .main { margin: 18px auto 8px }
+
+/* ---- 天父的信畫面：卡牌置中、標題在卡牌下方正中央、背景偏藍紫，與今日抽卡一眼就能分辨 ---- */
+body.letter .sky { background: radial-gradient(ellipse at 50% 34%, #3b4278 0%, #151a35 40%, #060812 76%) }
+body.letter main { align-items: center; justify-content: flex-end; text-align: center; padding: 0 0 2svh; gap: 12px }
+body.letter main section { max-width: 92vw }
+body.letter main section:first-of-type { order: 1 }
+body.letter .controls { order: 2 }
+body.letter main section:last-of-type { order: 3 }
+body.letter main section:first-of-type .tag { display: none }
+body.letter h1 { margin: 4px 0 6px; letter-spacing: .3em }
+body.letter h1::before { content: "✉"; display: block; font-size: .46em; letter-spacing: 0; color: #cfc8ff; opacity: .85; margin-bottom: 4px }
+body.letter #rail { inset: 0 0 auto 0; height: 56%; mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(transparent 0, #000 7%, #000 78%, transparent 100%); mask-composite: intersect; -webkit-mask-composite: source-in }
+body.letter #rail .pack { --w: min(15vw, 23svh, 270px) }
+body.letter .main { margin: 0 0 10px }
+@media (max-width: 760px) {
+  body.letter main { justify-content: space-between; padding: 10px 0 17px }
+  body.letter #rail { position: relative; inset: auto; height: auto; flex: 1; width: 100%; mask-image: linear-gradient(transparent, black 11%, black 89%, transparent) }
+  body.letter #rail .pack { --w: min(43vw, 25svh) }
+}

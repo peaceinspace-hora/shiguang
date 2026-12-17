@@ -131,6 +131,7 @@ async function boot() {
       h('span', { class: 'chip' }, { before: '尚未開跑', active: '活動進行中', after: '活動已結束' }[cfg.phase]),
       h('span', { class: `chip${cfg.isPastorDay ? ' on' : ''}` }, cfg.isPastorDay ? '今天是牧師日' : '一般日'),
     )
+    document.body.classList.toggle('letter', mode === 'letter')
     $('main section h1').textContent = mode === 'letter' ? '天父的信' : '禱告．拾光'
     $('#letter').textContent = mode === 'letter' ? '今日抽卡' : '天父的信'
     if (mode === 'letter') {
