@@ -54,6 +54,7 @@ async function boot() {
   let busy = false
   let scene: RenderHandle | null = null
   let pendingEvent = false
+  let mode: 'daily' | 'letter' = 'daily'
 
   // ---- 視窗 ----
   function destroyScene() { scene?.destroy(); scene = null }
@@ -115,6 +116,12 @@ async function boot() {
   }
 
   // ---- 主畫面狀態 ----
+  async function updateCount(phase: string, logged: boolean) {
+    if (logged && phase !== 'after') {
+      const c = await api.collection()
+      $('#count').textContent = `${c.cards.filter((x) => Number(x.cardId) <= 374).length} / 374`
+    } else $('#count').textContent = phase === 'after' ? '全部解鎖' : ''
+  }
   async function refresh() {
     const cfg = await api.config()
     const logged = api.settings.loggedIn
@@ -124,6 +131,16 @@ async function boot() {
       h('span', { class: 'chip' }, { before: '尚未開跑', active: '活動進行中', after: '活動已結束' }[cfg.phase]),
       h('span', { class: `chip${cfg.isPastorDay ? ' on' : ''}` }, cfg.isPastorDay ? '今天是牧師日' : '一般日'),
     )
+    $('main section h1').textContent = mode === 'letter' ? '天父的信' : '禱告．拾光'
+    $('#letter').textContent = mode === 'letter' ? '今日抽卡' : '天父的信'
+    if (mode === 'letter') {
+      draw.disabled = false; pastor.hidden = true
+      draw.textContent = '開始禱告'
+      $('#hint').textContent = '選一張卡，從你收藏的卡裡領受一封給你的話'
+      $('#note').textContent = '不限次數　·　不留紀錄'
+      await updateCount(cfg.phase, logged)
+      return
+    }
     let label = '開始禱告'
     let hint = '選一張卡，領受今天給你的話'
     let note = '每天一張　·　台灣時間午夜更新'
@@ -143,18 +160,16 @@ async function boot() {
     draw.textContent = label
     $('#hint').textContent = hint
     $('#note').textContent = note
-    if (logged && cfg.phase !== 'after') {
-      const c = await api.collection()
-      $('#count').textContent = `${c.cards.filter((x) => Number(x.cardId) <= 374).length} / 374`
-    } else $('#count').textContent = cfg.phase === 'after' ? '全部解鎖' : ''
+    await updateCount(cfg.phase, logged)
     if (logged && pendingEvent) { pendingEvent = false; void eventDialog() }
   }
 
   // ---- 今日抽卡 / 牧師卡 ----
   draw.onclick = async () => {
     if (busy) return
-    if (!api.settings.loggedIn) { login.hidden = false; return }
+    if (!api.settings.loggedIn && !(mode === 'letter' && (await api.config()).phase === 'after')) { login.hidden = false; return }
     deck.settle()
+    if (mode === 'letter') return letterDraw()
     try {
       const res = await api.drawGeneral()
       const tag = res.category === 'period' ? '期間限定卡！' : res.status === 'already' ? '今日的祝福（重播）' : '今日的祝福'
@@ -206,20 +221,21 @@ async function boot() {
   $('#album').onclick = () => void collection()
 
   // ---- 天父的信 ----
-  async function letter() {
+  async function letterDraw() {
     try {
       const { cardId } = await api.letter()
       const again = h('button', { class: 'main' }, '再抽一封')
-      again.onclick = () => { modal.close(); setTimeout(() => void letter(), 0) }
-      view(cardId, '天父的信', [again, h('div', { class: 'note' }, '不限次數，不留紀錄')])
+      again.onclick = () => { modal.close(); setTimeout(() => void letterDraw(), 0) }
+      play(cardId, '天父的信', [again, h('div', { class: 'note' }, '不限次數，不留紀錄')])
     } catch (e) {
       if (e instanceof ApiError && e.code === 'empty-collection') message('天父的信', e.message)
       else fail(e)
     }
   }
   $('#letter').onclick = async () => {
-    if (!api.settings.loggedIn && (await api.config()).phase !== 'after') { login.hidden = false; return }
-    void letter()
+    if (mode === 'daily' && !api.settings.loggedIn && (await api.config()).phase !== 'after') { login.hidden = false; return }
+    mode = mode === 'letter' ? 'daily' : 'letter'
+    await refresh()
   }
 
   // ---- 一日限定卡 ----
