@@ -2,7 +2,8 @@ import './app.css'
 import { Catalog } from '../core/catalog'
 import { DailyService, webLocks } from '../core/daily'
 import { migrateLegacyDemo } from '../core/legacy'
-import { MemoryStorage } from '../core/store'
+import { daysToMonthEnd, isLastDayOfMonth, isPastorId, noonOf, parseSeason, type SeasonConfig } from '../core/season'
+import { MemoryStorage, PrefixStorage } from '../core/store'
 import type { Card, CardId, PublishedCards } from '../core/types'
 import { RARITIES, TOTAL_CARDS } from '../core/types'
 import { getCardArt, loadManifest, thumbUrl, backUrl, cssUrl, renderCard, type ArtManifest, type RenderHandle } from '../render'
@@ -35,6 +36,15 @@ async function loadPublished(): Promise<PublishedCards> {
   return (await r.json()) as PublishedCards
 }
 
+async function loadSeason(): Promise<SeasonConfig | null> {
+  try {
+    const r = await fetch('data/season.json', { cache: 'no-cache' })
+    return r.ok ? parseSeason(await r.json()) : null
+  } catch { return null }
+}
+/** 月/日（不補零），例如 2027-01-01 → 1/1。 */
+const md = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`
+
 async function boot() {
   let published: PublishedCards
   try { published = await loadPublished() } catch (e) {
@@ -42,6 +52,10 @@ async function boot() {
     return
   }
   const catalog = Catalog.from(published)
+  const season = LETTER ? null : await loadSeason()
+  // 測試用：網址加 ?today=2027-02-12 就會以那一天（台北中午）運作，資料存在獨立空間，不影響真實紀錄。
+  const simParam = new URLSearchParams(location.search).get('today')
+  const simDay = !LETTER && simParam && /^\d{4}-\d{2}-\d{2}$/.test(simParam) && !Number.isNaN(Date.parse(simParam)) ? simParam : null
   const preview = catalog.mode === 'preview'
   const manifest: ArtManifest | null = await loadManifest(ASSET_BASE)
 
@@ -51,10 +65,16 @@ async function boot() {
 
   // ---- 時鐘（預覽版可用 ?now= 或 __shiguang.setNow 模擬跨日）----
   let nowOverride: number | null = null
-  const clock = () => nowOverride ?? Date.now()
+  const clock = () => nowOverride ?? (simDay ? noonOf(simDay) : Date.now())
   // 禱告．拾光模式不保存任何抽卡紀錄（記憶體儲存，重新整理就清空）
-  const svc = new DailyService({ storage: LETTER ? new MemoryStorage() : localStorage, catalog, clock, locks: webLocks })
-  if (!LETTER) migrateLegacyDemo(localStorage, svc.load(), catalog.legacyMap)
+  const storage = LETTER ? new MemoryStorage() : simDay ? new PrefixStorage(localStorage, 'sim:') : localStorage
+  const svc = new DailyService({ storage, catalog, clock, locks: webLocks, season })
+  if (!LETTER && !simDay) migrateLegacyDemo(localStorage, svc.load(), catalog.legacyMap)
+  if (simDay) {
+    const sb = document.createElement('div'); sb.id = 'sim-banner'
+    sb.textContent = `模擬日期：${simDay}（測試用，資料與你的真實紀錄分開）`
+    document.body.prepend(sb)
+  }
 
   const sound = createSound($('#sound'))
   const modal = $<HTMLDialogElement>('#modal')
@@ -87,10 +107,10 @@ async function boot() {
     modal.scrollTop = 0
   }
 
-  function view(id: CardId, mode: 0 | 1 | 2, list?: CardId[]) {
+  function view(id: CardId, mode: 0 | 1 | 2 | 3, list?: CardId[]) {
     const card = catalog.get(id)
     if (!card) return
-    const tagText = [LETTER ? '禱告．拾光' : '今日的祝福', '卡面預覽', '我的收藏'][mode]
+    const tagText = [LETTER ? '禱告．拾光' : '今日的祝福', '卡面預覽', '我的收藏', '天父的信'][mode]
     const stage = h('div', { class: 'stage' })
     const flipBtn = h('button', { class: 'fliptip' }, '↻　查看背面')
     const pauseBtn = h('button', { class: 'pauseWaves', hidden: '' }, 'Ⅱ　暫停動畫')
@@ -107,6 +127,11 @@ async function boot() {
         toAlbum.onclick = () => gallery(false)
         nodes.push(toAlbum, h('div', { class: 'note' }, '已自動收藏，明天再來領取祝福'))
       }
+    } else if (mode === 3) {
+      const again = h('button', { class: 'main' }, '再抽一封')
+      again.onclick = () => { modal.close(); setTimeout(() => openLetter(), 0) }
+      const backBtn = h('button', { class: 'link' }, '返回集卡冊'); backBtn.onclick = () => modal.close()
+      nodes.push(again, backBtn, h('div', { class: 'note' }, '只從你已收集的卡裡抽，不限次數'))
     } else {
       const acts = h('div', { class: 'actions' })
       if (mode === 1 && list && list.length > 1) {
@@ -117,7 +142,7 @@ async function boot() {
         const back = h('button', { class: 'link' }, '返回列表'); back.onclick = () => gallery(true)
         acts.append(back, next)
       } else {
-        const back = h('button', { class: 'link' }, '返回列表'); back.onclick = () => gallery(mode === 1)
+        const back = h('button', { class: 'link' }, tabsOn && mode === 2 ? '返回集卡冊' : '返回列表'); back.onclick = () => (tabsOn && mode === 2 ? modal.close() : gallery(mode === 1))
         acts.append(back)
       }
       nodes.push(acts)
@@ -184,6 +209,8 @@ async function boot() {
     if (dailyAlbum) dailyAlbum.textContent = '我的收藏'
     const claimed = svc.claimedToday()
     const visible = claimed !== null && catalog.has(claimed)
+    const info = svc.seasonInfo()
+    applySeasonUi(info)
     $('#count').textContent = `${svc.visibleOwned().length} / ${TOTAL_CARDS}`
     $('#preview-link').hidden = !hasPreview()
     let label = '開始禱告'
@@ -194,6 +221,10 @@ async function boot() {
     if (catalog.size === 0) {
       label = '尚無可抽的卡片'; icon = false; draw.disabled = true
       hint = '卡片陸續上線中，目前還沒有可抽的卡片。'
+      note = '每天一張　·　台灣時間午夜更新'
+    } else if (info?.phase === 'pre' && season) {
+      label = `${md(season.startDay)} 開始`; icon = false; draw.disabled = true
+      hint = `讀經樂 ${season.startDay.slice(0, 4)}/${md(season.startDay)} 開始，還有 ${info.daysUntilStart} 天`
       note = '每天一張　·　台灣時間午夜更新'
     } else if (claimed && visible) {
       label = '重看今日抽卡'; icon = false; hint = '今天已抽過，重播會顯示同一張卡'; note = '今日已領取　·　台灣時間午夜更新'
@@ -207,6 +238,104 @@ async function boot() {
     $('#note').textContent = note
     scheduleDayChange()
   }
+  // ---- 讀經樂：進度、分頁、集卡冊與天父的信 ----
+  let tabsOn = false
+  let tab: 'draw' | 'album' = 'draw'
+  function applySeasonUi(info: ReturnType<typeof svc.seasonInfo>) {
+    const badge = $('#season-badge'), bar = $('#season-bar'), tip = $('#pastor-tip')
+    tabsOn = !LETTER && !!info && ((info.phase === 'active' && info.dayNumber >= 2) || info.phase === 'post')
+    $('#tabs').hidden = !tabsOn
+    $('#album').hidden = tabsOn
+    if (!tabsOn && tab === 'album') showTab('draw')
+    if (!info || !season) { badge.hidden = true; bar.hidden = true; tip.hidden = true; return }
+    badge.hidden = false
+    if (info.phase === 'pre') { badge.textContent = `${md(season.startDay)} 開始`; bar.hidden = true }
+    else if (info.phase === 'active') {
+      badge.textContent = `讀經第 ${info.dayNumber} 天 · ${info.dayNumber}/${info.length}`
+      bar.hidden = false; ($('#season-bar i') as HTMLElement).style.width = `${Math.min(100, (info.dayNumber / info.length) * 100)}%`
+    } else { badge.textContent = '讀經樂完成 · 持續抽卡'; bar.hidden = false; ($('#season-bar i') as HTMLElement).style.width = '100%' }
+    // 牧師卡限定日提示：只在牧師卡真的上線後才顯示
+    const today = svc.today()
+    const left = daysToMonthEnd(today)
+    if (season.pastor.enabled && catalog.pastorIds().length > 0 && info.phase !== 'pre' && left <= 7) {
+      const last = new Date(Date.parse(today) + left * 86_400_000).toISOString().slice(0, 10)
+      tip.textContent = left === 0 ? '★ 今天是牧師卡限定日' : `★ ${md(last)} 牧師卡限定日（還有 ${left} 天）`
+      tip.hidden = false
+    } else tip.hidden = true
+  }
+  function showTab(t: 'draw' | 'album') {
+    tab = t
+    $('#draw-view').hidden = t !== 'draw'
+    $('#album-view').hidden = t !== 'album'
+    $('#tab-draw').setAttribute('aria-selected', String(t === 'draw'))
+    $('#tab-album').setAttribute('aria-selected', String(t === 'album'))
+    if (t === 'album') { renderAlbum(); window.scrollTo(0, 0) }
+  }
+  function renderAlbum() {
+    const root = $('#album-view')
+    const owned = svc.visibleOwned()
+    const pool = svc.letterPool()
+    const total = catalog.ids().length + catalog.pastorIds().length
+    const letterBtn = h('button', { class: 'main', id: 'letter-btn' }, '打開天父的信')
+    letterBtn.disabled = pool.length === 0
+    letterBtn.onclick = () => openLetter()
+    const letterBox = h('section', { class: 'letterBox' },
+      h('h2', {}, '天父的信'),
+      h('p', {}, pool.length ? `從你已收集的 ${pool.length} 張卡裡，抽一封給此刻的你` : '先去抽今天的卡，收藏的卡就能成為天父的信'),
+      letterBtn, h('div', { class: 'note' }, '不限次數'))
+    const grid = h('div', { class: 'grid' })
+    const ordered = [...owned].sort((a, b) => Number(isPastorId(b)) - Number(isPastorId(a)) || a.localeCompare(b))
+    for (const id of ordered) {
+      const c = catalog.get(id)
+      if (!c) continue
+      const t = thumbUrl(ASSET_BASE, manifest, id)
+      const img = h('img', { class: 'thumb', alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' })
+      if (t) { img.src = t; img.onerror = () => { img.removeAttribute('src') } }
+      const b = h('button', { 'data-card-id': id, ...(isPastorId(id) ? { class: 'pastorCard' } : {}) }, img, c.title, h('small', {}, isPastorId(id) ? '牧師卡' : c.rarity))
+      b.onclick = () => view(id, 2)
+      grid.append(b)
+    }
+    for (let i = 0; i < Math.min(6, Math.max(0, total - owned.length)); i++) grid.append(h('div', { class: 'ph', 'aria-hidden': 'true' }, '?'))
+    const head = h('div', { class: 'albumHead' }, h('h2', {}, '集卡冊'), h('small', {}, `${owned.length} / ${total}`))
+
+    // 備份與還原
+    const code = svc.exportCode() ?? ''
+    const out = h('textarea', { readonly: '', 'aria-label': '我的進度碼', rows: '3' }); out.value = code
+    const copy = h('button', { class: 'link' }, '複製進度碼')
+    const msg = h('span', { class: 'msg', 'aria-live': 'polite' }, backupNote)
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(code); backupNote = '已複製' } catch { out.select(); backupNote = '請手動複製上方文字' }
+      msg.textContent = backupNote
+    }
+    const inp = h('textarea', { 'aria-label': '貼上進度碼', rows: '3', placeholder: 'SG1-…' })
+    const restore = h('button', { class: 'link' }, '還原進度')
+    restore.onclick = async () => {
+      const r = await svc.importCode(inp.value)
+      if (!r.ok) { backupNote = r.error; msg.textContent = backupNote; return }
+      backupNote = `已還原：新增 ${r.added} 張${r.skipped ? `，${r.skipped} 天本機已有，保留原樣` : ''}`
+      refresh(); renderAlbum()
+      ;($('#album-view .backup') as HTMLDetailsElement).open = true
+    }
+    const backup = h('details', { class: 'backup' }, h('summary', {}, '備份與還原進度'),
+      h('p', {}, '換手機、清除瀏覽器資料前，先複製進度碼；在新手機貼上就能還原。進度碼只記錄「哪一天領到哪一張卡」，沒有個人資料。建議把這個網站「加入主畫面」，用桌面圖示開啟。'),
+      out, h('div', { class: 'row' }, copy, msg), inp, h('div', { class: 'row' }, restore))
+    root.replaceChildren(letterBox, head, grid, backup)
+  }
+  const lastPick = { id: null as CardId | null }
+  let backupNote = ''
+  function openLetter() {
+    if (busy) return
+    const pool = svc.letterPool()
+    if (pool.length === 0) return
+    const cand = pool.length > 1 ? pool.filter((i) => i !== lastPick.id) : pool
+    const buf = new Uint32Array(1); crypto.getRandomValues(buf)
+    const id = cand[buf[0]! % cand.length]!
+    lastPick.id = id
+    view(id, 3)
+  }
+  $('#tab-draw').onclick = () => showTab('draw')
+  $('#tab-album').onclick = () => showTab('album')
+
   function refreshLetter() {
     document.title = '拾光聖典 · 禱告．拾光'
     $('main section h1').textContent = '禱告．拾光'
@@ -286,6 +415,7 @@ async function boot() {
       case 'storage-error': $('#note').textContent = '瀏覽器無法保存紀錄，今日卡片未領取'; modal.close(); break
       case 'empty-pool': modal.close(); break
       case 'needs-confirmation': modal.close(); break
+      case 'before-season': modal.close(); break
     }
   }
 

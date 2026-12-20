@@ -134,6 +134,45 @@ dialog p.empty { margin: 18px 0 }
   .grid { grid-template-columns: repeat(2, 1fr) }
   .display .tag { margin-bottom: 40px }
 }
+
+/* ---- 讀經樂：分頁、進度、集卡冊 ---- */
+#season-bar { height: 4px; margin: 0 4.2%; background: #ffffff1c; border-radius: 4px; position: relative; z-index: 4 }
+#season-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #bf8d49, #ffe6ac); width: 0 }
+.badge { font-size: 13px; letter-spacing: 1px; color: #e5ca96; border: 1px solid #dbba7855; border-radius: 20px; padding: 6px 14px; white-space: nowrap }
+.tabs { background: #0a1626cc; border: 1px solid #dbba7855; border-radius: 40px; padding: 4px; gap: 4px; position: absolute; left: 50%; transform: translateX(-50%); width: min(420px, 38vw); height: 46px }
+.tabs[hidden], .pill[hidden] { display: none }
+.tabs button { flex: 1; height: 100%; border-radius: 34px; color: #c9b88f; letter-spacing: 1.5px; font-size: 14px; white-space: nowrap }
+.tabs button[aria-selected="true"] { background: linear-gradient(110deg, #bf8d49, #ffe6ac 40%, #f5ce88 70%, #c99450); color: #32200c; font-weight: 700 }
+#pastor-tip { margin-top: 12px; font-size: 13px; color: #ffd36a; border: 1px solid #ffd36a66; border-radius: 14px; padding: 4px 14px; letter-spacing: 1px; display: inline-block }
+#pastor-tip[hidden] { display: none }
+#album-view { height: auto; min-height: calc(100svh - 84px); display: block; padding: 28px 6% 120px; text-align: center; overflow: visible }
+#album-view[hidden], #draw-view[hidden] { display: none }
+.letterBox { border: 1px solid #dbba7866; border-radius: 16px; padding: 22px 16px 18px; background: #09162a99; max-width: 640px; margin: 0 auto 28px }
+.letterBox h2 { margin: 0 0 8px; font-size: 27px }
+.letterBox .main { margin: 14px auto 8px; width: min(78vw, 300px) }
+.albumHead { display: flex; justify-content: space-between; align-items: baseline; max-width: 1100px; margin: 0 auto 6px }
+.albumHead h2 { margin: 0; font-size: 20px; letter-spacing: .14em }
+.albumHead small { color: #c9b88f; font-size: 13px; letter-spacing: 1px }
+#album-view .grid { max-width: 1100px; margin: 14px auto; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px }
+#album-view .grid button { white-space: normal; min-width: 0; font-size: 13px }
+#album-view .grid .ph { aspect-ratio: 360 / 441; border: 1.5px dashed #dbba7844; border-radius: 8px; display: grid; place-items: center; color: #dbba7855; font: 20px Georgia; background: #0a162a66 }
+#album-view .grid .pastorCard .thumb { border-color: #ffd36a; box-shadow: 0 0 12px #ffd36a55 }
+.backup { max-width: 640px; margin: 30px auto 0; text-align: left; border-top: 1px solid #dbba7833; padding-top: 14px }
+.backup summary { cursor: pointer; color: #e5ca96; letter-spacing: 1.5px; font-size: 14px }
+.backup textarea { width: 100%; min-height: 84px; margin: 10px 0 6px; background: #0a162acc; color: #ece3cc; border: 1px solid #dbba7855; border-radius: 8px; padding: 8px; font: 12px/1.5 ui-monospace, Menlo, monospace; resize: vertical }
+.backup .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
+.backup .msg { font-size: 13px; color: #c6d2e4; letter-spacing: 1px }
+#sim-banner { background: #3a2d00; color: #ffe6ac; padding: 5px 12px; font-size: 13px; letter-spacing: 1px; position: relative; z-index: 10 }
+@media (max-width: 1000px) { .tabs { width: min(360px, 44vw) } .badge { font-size: 12px; padding: 5px 10px } }
+@media (max-width: 760px) {
+  .tabs { position: fixed; bottom: calc(14px + env(safe-area-inset-bottom)); left: 16px; right: 16px; transform: none; width: auto; z-index: 30; background: #0a1626f2 }
+  .tabs button { font-size: 15px }
+  header:has(#album:not([hidden])) .badge { display: none }
+  #season-bar { margin: 0 16px }
+  #draw-view { padding-bottom: 96px }
+  #album-view { padding: 18px 16px 110px; min-height: calc(100svh - 66px) }
+  #album-view .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+}
 @media (prefers-reduced-motion: reduce) {
   *, ::after { animation: none !important; transition: none !important }
 }

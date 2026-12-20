@@ -1,3 +1,4 @@
+import { isPastorId } from './season'
 import { isValidCardId } from './validate'
 
 /** localStorage 的最小介面，方便測試與日後換成伺服器。 */
@@ -12,6 +13,14 @@ export class MemoryStorage implements StorageLike {
   getItem(k: string) { return this.data.get(k) ?? null }
   setItem(k: string, v: string) { this.data.set(k, v) }
   removeItem(k: string) { this.data.delete(k) }
+}
+
+/** 在另一個儲存空間上加前綴，讓「模擬日期」的資料與真實紀錄完全分開。 */
+export class PrefixStorage implements StorageLike {
+  constructor(private readonly inner: StorageLike, private readonly prefix: string) {}
+  getItem(k: string) { return this.inner.getItem(this.prefix + k) }
+  setItem(k: string, v: string) { this.inner.setItem(this.prefix + k, v) }
+  removeItem(k: string) { this.inner.removeItem(this.prefix + k) }
 }
 
 export const STATE_KEY = 'shiguang.v1.state'
@@ -46,7 +55,7 @@ export function loadState(storage: StorageLike, makeUserId: () => string, key = 
       if (p && p.schema === 2 && typeof p.userId === 'string' && p.userId && p.claims && typeof p.claims === 'object') {
         const claims: Record<string, string> = {}
         for (const [d, id] of Object.entries(p.claims)) {
-          if (DATE_RE.test(d) && isValidCardId(id)) claims[d] = id
+          if (DATE_RE.test(d) && (isValidCardId(id) || (typeof id === 'string' && isPastorId(id)))) claims[d] = id
         }
         const confirmed: Record<string, true> = {}
         for (const d of Object.keys(p.confirmed ?? {})) if (DATE_RE.test(d)) confirmed[d] = true

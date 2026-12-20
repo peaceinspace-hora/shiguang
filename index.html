@@ -22,16 +22,23 @@
       <svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4v19M15 11h14M4 16q11 1 18 12 7-11 18-12v17q-11-1-18 6Q14 32 4 33zM22 28v11M9 22q6 2 10 8m16-8q-6 2-10 8M9 28l7 3m19-3-7 3"/></svg>
       拾光聖典
     </div>
+    <nav id="tabs" class="tabs" role="tablist" aria-label="介面切換" hidden>
+      <button id="tab-draw" role="tab" aria-selected="true">今日抽卡</button>
+      <button id="tab-album" role="tab" aria-selected="false">集卡冊．天父的信</button>
+    </nav>
     <nav>
+      <span id="season-badge" class="badge" hidden></span>
       <button id="sound" aria-label="音效"></button>
       <button class="pill" id="album"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="4" width="13" height="18" rx="2"/><path d="M5 18 2 5l11-3m1.5 7 2.5 4-2.5 4-2.5-4z"/></svg>我的收藏<small id="count"></small></button>
     </nav>
   </header>
-  <main>
+  <div id="season-bar" hidden><i></i></div>
+  <main id="draw-view">
     <section>
       <div class="tag">PRAYER ・ GRACE</div>
       <h1>禱告．拾光</h1>
       <p id="hint">選一張卡，領受今天給你的話</p>
+      <p id="pastor-tip" hidden></p>
     </section>
     <div id="rail" aria-label="卡背"></div>
     <div class="controls">
@@ -45,6 +52,7 @@
     </section>
     <div class="links"><button class="link" id="preview-link" hidden>✧　預覽四種稀有度　✧</button></div>
   </main>
+  <main id="album-view" hidden aria-label="集卡冊與天父的信"></main>
   <dialog id="modal"></dialog>
   <script type="module" src="/src/app/main.ts"></script>
 </body>

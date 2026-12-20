@@ -1,3 +1,4 @@
+import { isPastorId } from './season'
 import type { Card, CardId, PublishedCards } from './types'
 
 export type CatalogMode = 'production' | 'preview'
@@ -29,6 +30,8 @@ export class Catalog {
   has(id: CardId): boolean { return this.map.has(id) }
   get(id: CardId): Card | undefined { return this.map.get(id) }
   all(): Card[] { return [...this.map.values()].sort((a, b) => a.cardId.localeCompare(b.cardId)) }
-  /** 卡池＝目錄內全部卡號，由資料決定，不寫死 21 或 4。 */
-  ids(): CardId[] { return this.all().map((c) => c.cardId) }
+  /** 一般抽卡的卡池＝目錄內全部一般卡（不含牧師卡），由資料決定，不寫死 21 或 4。 */
+  ids(): CardId[] { return this.all().filter((c) => !isPastorId(c.cardId)).map((c) => c.cardId) }
+  /** 已上線的牧師卡（卡號 P01、P02…），只在每月最後一天的抽卡使用。 */
+  pastorIds(): CardId[] { return this.all().filter((c) => isPastorId(c.cardId)).map((c) => c.cardId) }
 }

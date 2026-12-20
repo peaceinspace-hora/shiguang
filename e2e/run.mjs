@@ -28,8 +28,14 @@ const ok = (c, m) => { if (!c) throw new Error(m) }
 const dailyTest = (name, fn) => (DAILY ? test(name, fn) : Promise.resolve())
 const letterTest = (name, fn) => (DAILY ? Promise.resolve() : test(name, fn))
 
+// 舊測試都是「沒有活動期程」的每日一抽：預設擋掉 season.json（當作沒有期程）。讀經樂的測試另外用 newSeasonCtx。
+async function newCtx(opts) {
+  const ctx = await browser.newContext(opts)
+  await ctx.route('**/data/season.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
+  return ctx
+}
 async function open(opts = {}, query = '') {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...opts })
+  const ctx = await newCtx({ viewport: { width: 1280, height: 800 }, ...opts })
   const page = await ctx.newPage()
   page.on('console', (m) => { if (m.type() === 'error' && !expectErrors) errors.push(`${m.text()}`) })
   page.on('pageerror', (e) => errors.push(`PAGEERROR ${e.stack.split('\n').slice(0,3).join(' | ')}`))
@@ -90,7 +96,7 @@ async function main() {
       await p.context().close()
     })
     await test('正式版：卡背圖真的載入（CSS 自訂屬性的相對網址在打包後不會跑到 /assets/ 底下）', async () => {
-      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+      const ctx = await newCtx({ viewport: { width: 390, height: 844 } })
       const p = await ctx.newPage(); const resp = []
       p.on('response', (r) => { if (/back\.webp/.test(r.url())) resp.push({ url: r.url(), status: r.status(), type: r.headers()['content-type'] ?? '' }) })
       await p.goto(URL_); await p.waitForSelector('#rail .pack'); await p.waitForTimeout(1200)
@@ -348,7 +354,7 @@ async function main() {
   })
 
   await test('不把 366 張圖放進首頁：首頁載入的美術請求 ≤ 2（卡背）', async () => {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const ctx = await newCtx({ viewport: { width: 1280, height: 800 } })
     const p = await ctx.newPage(); const reqs = []
     p.on('request', (r) => { if (/\/art\//.test(r.url())) reqs.push(r.url()) })
     await p.goto(URL_); await p.waitForSelector('#rail .pack'); await p.waitForTimeout(800)
@@ -367,7 +373,7 @@ async function main() {
   })
 
   await dailyTest('舊 Demo 資料遷移（legacyIndex）：不重領、收藏帶入', async () => {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const ctx = await newCtx({ viewport: { width: 1280, height: 800 } })
     await ctx.addInitScript(() => { if (!localStorage.getItem('grace-demo-1')) localStorage.setItem('grace-demo-1', JSON.stringify({ '2026-02-01': 2, '2026-02-02': 0 })) })
     const p = await ctx.newPage(); await p.goto(URL_); await p.waitForSelector('#rail .pack')
     const c = await claims(p)
@@ -383,6 +389,92 @@ async function main() {
 }
 
 async function finish() {
+  
+  // ---- 讀經樂（2027/1/1–4/30）：用網址 ?today=YYYY-MM-DD 模擬日期，資料存在獨立空間 ----
+  if (DAILY && MODE !== 'production') {
+    const simPage = async (ctx, day) => {
+      const page = ctx.pages()[0] ?? (await ctx.newPage())
+      if (!page.__wired) { page.__wired = true; page.on('console', (m) => { if (m.type() === 'error' && !expectErrors) errors.push(`${m.text()}`) }); page.on('pageerror', (e) => errors.push(`PAGEERROR ${e.message}`)) }
+      await page.goto(`${URL_}?today=${day}`)
+      await page.waitForSelector('#rail .pack'); await page.waitForTimeout(500)
+      return page
+    }
+    const seasonCtx = () => browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const claimNow = async (p) => { await p.click('#draw'); await p.waitForSelector('.sg-scene .sg-copy', { timeout: 8000 }); await p.keyboard.press('Escape'); await p.waitForTimeout(250) }
+    const ctx = await seasonCtx()
+    await test('讀經樂：活動開始前不能抽，顯示倒數', async () => {
+      const p = await simPage(ctx, '2026-12-31')
+      eq(await p.textContent('#draw'), '1/1 開始'); ok(await p.locator('#draw').isDisabled(), '開始前應停用')
+      ok((await p.textContent('#hint')).includes('2027/1/1 開始'), '應顯示開始日期')
+      ok(await p.locator('#tabs').isHidden(), '開始前沒有分頁')
+    })
+    await test('讀經樂：第一天可抽、只有一個介面；模擬日期不碰真實紀錄', async () => {
+      const p = await simPage(ctx, '2027-01-01')
+      ok(await p.locator('#tabs').isHidden(), '第一天不顯示分頁')
+      ok((await p.textContent('#season-badge')).includes('第 1 天'), '徽章顯示第 1 天')
+      await claimNow(p)
+      const keys = await p.evaluate(() => Object.keys(localStorage))
+      ok(keys.some((k) => k.startsWith('sim:')), '模擬資料應存在 sim: 空間')
+      ok(!keys.includes('shiguang.v1.state'), '不可寫入真實紀錄')
+    })
+    await test('讀經樂：第二天起出現兩個介面，集卡冊與天父的信只用已收集的卡', async () => {
+      const p = await simPage(ctx, '2027-01-02')
+      ok(await p.locator('#tabs').isVisible(), '第二天出現分頁')
+      ok(await p.locator('#album').isHidden(), '分頁出現後隱藏舊的收藏按鈕')
+      await claimNow(p)
+      await p.click('#tab-album'); await p.waitForSelector('#album-view .grid button')
+      eq(await p.locator('#album-view .grid button').count(), 2)
+      const mine = await p.$$eval('#album-view .grid button', (bs) => bs.map((b) => b.dataset.cardId))
+      for (let i = 0; i < 6; i++) {
+        await p.click('#letter-btn'); await p.waitForSelector('.sg-scene .sg-copy')
+        const id = await p.locator('.sg-scene').first().evaluate((e) => e.closest('[data-card-id]')?.getAttribute('data-card-id'))
+        ok(mine.includes(id), `天父的信抽到 ${id}，不在收藏 ${mine}`)
+        eq(await p.textContent('#modal .tag'), '天父的信')
+        await p.keyboard.press('Escape'); await p.waitForTimeout(200)
+      }
+    })
+    await test('讀經樂：漏掉的日子不補抽（跳過 1/3、1/4 直接到 1/5）', async () => {
+      const p = await simPage(ctx, '2027-01-05'); await claimNow(p)
+      await p.click('#tab-album'); await p.waitForSelector('#album-view .grid button')
+      eq(await p.locator('#album-view .grid button').count(), 3)
+      const q = await simPage(ctx, '2027-01-04')
+      ok(await q.locator('#draw').isEnabled(), '1/4 當天按鈕可用（模擬回到當天）')
+    })
+    await test('讀經樂：進度碼備份與還原（換新手機）', async () => {
+      const p = await simPage(ctx, '2027-01-05')
+      await p.click('#tab-album'); await p.click('#album-view .backup summary')
+      const code = await p.$eval('#album-view .backup textarea[readonly]', (t) => t.value)
+      ok(/^SG1-2027-/.test(code), `進度碼格式：${code.slice(0, 20)}`)
+      const fresh = await seasonCtx()
+      const q = await simPage(fresh, '2027-01-06')
+      await q.evaluate(() => {}); await claimNow(q)
+      await q.click('#tab-album'); await q.click('#album-view .backup summary')
+      await q.fill('#album-view .backup textarea:not([readonly])', code)
+      await q.click('#album-view .backup button:has-text("還原進度")'); await q.waitForTimeout(400)
+      ok((await q.textContent('#album-view .backup .msg')).includes('已還原'), '應顯示已還原')
+      eq(await q.locator('#album-view .grid button').count(), 4)
+      await q.fill('#album-view .backup textarea:not([readonly])', 'SG1-2027-0.001-00000000')
+      await q.click('#album-view .backup button:has-text("還原進度")'); await q.waitForTimeout(300)
+      ok((await q.textContent('#album-view .backup .msg')).includes('檢查碼'), '壞掉的進度碼應被拒絕')
+      await fresh.close()
+    })
+    await test('讀經樂：月底沒有牧師卡時照一般卡抽，且不顯示牧師卡提示', async () => {
+      const fresh = await seasonCtx()
+      const p = await simPage(fresh, '2027-01-31'); await claimNow(p)
+      const ids = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('sim:shiguang.v1.state')).claims))
+      eq(ids.length, 1); ok(!ids[0].startsWith('P'), '牧師卡未上線時不可抽到 P 開頭卡')
+      ok(await p.locator('#pastor-tip').isHidden(), '牧師卡未上線不應顯示提示')
+      await fresh.close()
+    })
+    await test('讀經樂：活動結束後（5/2）兩個介面持續，仍可每天抽新卡', async () => {
+      const p = await simPage(ctx, '2027-05-02')
+      ok(await p.locator('#tabs').isVisible(), '結束後分頁持續')
+      ok((await p.textContent('#season-badge')).includes('持續抽卡'), '徽章顯示持續抽卡')
+      ok(await p.locator('#draw').isEnabled(), '仍可抽卡')
+    })
+    await ctx.close()
+  }
+
   await browser.close()
   const bad = results.filter((r) => !r.ok)
   console.log(`\n${results.length - bad.length}/${results.length} 通過`)
