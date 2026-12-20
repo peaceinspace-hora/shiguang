@@ -8,6 +8,7 @@ import { customMotionNames } from '../src/render/motion/custom'
 import { presetKeyframes } from '../src/render/motion/layers'
 import { renderCard, splitClauses } from '../src/render/renderCard'
 import type { PublishedCards } from '../src/core/types'
+import { applyContentOverrides } from '../scripts/lib/release'
 import { makeCard, ROOT, sampleFile } from './helpers'
 
 describe('動畫預設（純函式）', () => {
@@ -195,12 +196,19 @@ describe('build-data：上線閘門（內容無 error ＋ 美術 ready/draft；�
     expect(ids(run(sampleFile(), 'production', d))).toEqual(['023', '117', '288'])
     expect(ids(run(sampleFile(), 'production', d, ['--ready-only']))).toEqual(['288'])
   }, 30000)
-  it('內容覆寫（content-overrides.json）：288 經文字形以傳統和合本為準，不動來源檔', () => {
+  it('內容覆寫機制：有覆寫項目才套用，不改來源資料；專案目前沒有任何覆寫（經文以聖經 app 為準）', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ov-'))
+    fs.writeFileSync(path.join(tmp, 'content-overrides.json'), JSON.stringify({ cards: { '288': { verse: '覆寫後' } } }))
+    const src = [{ cardId: '288', verse: '原文' }, { cardId: '001', verse: '不變' }]
+    const out = applyContentOverrides(src, tmp, false)
+    expect(out.map((c) => c.verse)).toEqual(['覆寫後', '不變'])
+    expect(src[0]!.verse).toBe('原文')
+    const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'content-overrides.json'), 'utf8')) as { cards: Record<string, unknown> }
+    expect(Object.keys(real.cards)).toEqual([])
     const f = sampleFile()
     f.cards.find((c) => c.cardId === '288')!.verse = '風就止住，大大地平靜了。'
     const prod = run(f, 'production', artDir({ '288': 'ready' }))
-    expect(prod.cards.find((c) => c.cardId === '288')!.verse).toBe('風就止住，大大的平靜了。')
-    expect(f.cards.find((c) => c.cardId === '288')!.verse).toBe('風就止住，大大地平靜了。')
+    expect(prod.cards.find((c) => c.cardId === '288')!.verse).toBe('風就止住，大大地平靜了。')
   }, 30000)
   it('檔案層級錯誤（schemaVersion）才會中止', () => {
     const f = { ...sampleFile(), schemaVersion: 2 }
