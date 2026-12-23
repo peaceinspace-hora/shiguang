@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { CUSTOM_MOTION_MODULES, PRESETS } from '../src/render/manifest'
 import { customMotionNames } from '../src/render/motion/custom'
 import { presetKeyframes } from '../src/render/motion/layers'
-import { renderCard, splitClauses } from '../src/render/renderCard'
+import { groupByComma, renderCard, splitClauses } from '../src/render/renderCard'
 import type { PublishedCards } from '../src/core/types'
 import { applyContentOverrides } from '../scripts/lib/release'
 import { makeCard, ROOT, sampleFile } from './helpers'
@@ -39,6 +39,21 @@ describe('卡面文字依標點斷行', () => {
     expect(splitClauses('他說：「要有光！」就有了光。').join('')).toBe('他說：「要有光！」就有了光。')
     expect(splitClauses('沒有標點的一句話')).toEqual(['沒有標點的一句話'])
     expect(splitClauses('')).toEqual([])
+  })
+  it('白話句優先斷在逗號：頓號前後併為一組，只有頓號時整句一組', () => {
+    expect(groupByComma(splitClauses('世界不斷變動，但信心、盼望與愛會一直留存，而最大的是愛。'))).toEqual([['世界不斷變動，'], ['但信心、', '盼望與愛會一直留存，'], ['而最大的是愛。']])
+    expect(groupByComma(splitClauses('自然結出甘甜豐美、滋養身邊人的果子。'))).toEqual([['自然結出甘甜豐美、', '滋養身邊人的果子。']])
+    expect(groupByComma([])).toEqual([])
+  })
+  it('白話句含頓號時，渲染後文字與原文完全相同', async () => {
+    const card = makeCard({ line: '願今天的你，被滿滿的平安、恩惠與溫暖的看顧環繞。' })
+    const d = document.createElement('div'); document.body.append(d)
+    const h = renderCard(d, card, { manifest: null, reducedMotion: true })
+    await h.ready
+    const line = d.querySelector('.sg-copy > span')!
+    expect(line.textContent).toBe(card.line)
+    expect([...line.children].map((c) => c.textContent)).toEqual(['願今天的你，', '被滿滿的平安、恩惠與溫暖的看顧環繞。'])
+    h.destroy()
   })
   it('渲染後 verse／line 的文字內容與原文完全相同（不多不少），且以子句為單位', async () => {
     const card = makeCard({ verse: '從前你們的意思是要害我，但神的意思原是好的', line: '受傷的過去沒有被白費，饒恕能讓生命重新得自由。' })

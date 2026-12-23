@@ -67,10 +67,22 @@ export function fitCopy(copy: HTMLElement): number {
   while (v > 0.72 && copy.scrollHeight > copy.clientHeight + 1) { v = Math.round((v - 0.03) * 100) / 100; copy.style.setProperty('--sg-fit', String(v)) }
   return v
 }
-/** 建立「依標點斷行」的文字節點；textContent 與原文完全相同。 */
-function clauseText<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text: string): HTMLElementTagNameMap[K] {
+/** 把子句中以頓號結尾的片段併回後一個片段：「但信心、」「盼望與愛會一直留存，」→ 一組。 */
+export function groupByComma(clauses: string[]): string[][] {
+  const out: string[][] = []
+  let open = false
+  for (const c of clauses) { if (open) out[out.length - 1]!.push(c); else out.push([c]); open = c.endsWith('、') }
+  return out
+}
+const clauseEl = (...kids: Array<string | Node>) => { const i = document.createElement('i'); i.className = 'sg-cl'; i.append(...kids); return i }
+/**
+ * 建立「依標點斷行」的文字節點；textContent 與原文完全相同。
+ * commaFirst：優先斷在逗號、句號等處；頓號前後視為一組，整組一行放不下時才斷在頓號（白話句使用）。
+ */
+function clauseText<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text: string, commaFirst = false): HTMLElementTagNameMap[K] {
   const e = el(tag, cls)
-  for (const c of splitClauses(text)) { const i = document.createElement('i'); i.className = 'sg-cl'; i.textContent = c; e.append(i) }
+  const clauses = splitClauses(text)
+  for (const g of commaFirst ? groupByComma(clauses) : clauses.map((c) => [c])) e.append(g.length === 1 ? clauseEl(g[0]!) : clauseEl(...g.map((c) => clauseEl(c))))
   return e
 }
 
@@ -120,7 +132,7 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
     el('strong', '', card.title),
     clauseText('div', 'sg-verse', card.verse),
     el('small', '', `${card.reference}　✦　${card.cardId} / ${TOTAL_CARDS}`),
-    clauseText('span', '', card.line),
+    clauseText('span', '', card.line, true),
   )
   inner.append(windowEl, copy)
   if (typeof ResizeObserver !== 'undefined') {
