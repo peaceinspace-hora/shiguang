@@ -31,7 +31,7 @@ export interface ParsedReference {
 
 export type ReferenceResult = { ok: true; ref: ParsedReference } | { ok: false; reason: string }
 
-const HALF = '[上中下]'
+const HALF = '[上中下ab]'
 // 書名 章:節[半節][-[章:]節[半節]]，後面可接「、節」或「、章:節」
 const MAIN = new RegExp(
   `^([^\\d\\s:：]+)\\s*(\\d+):(\\d+)(?:\\s*(${HALF}))?(?:\\s*[-–—~～]\\s*(?:(\\d+):)?(\\d+)(?:\\s*(${HALF}))?)?((?:\\s*[、,，;；]\\s*(?:\\d+:)?\\d+(?:\\s*${HALF})?(?:\\s*[-–—~～]\\s*(?:\\d+:)?\\d+(?:\\s*${HALF})?)?)*)(?:\\s*[（(]節錄[）)])?$`,
@@ -39,7 +39,7 @@ const MAIN = new RegExp(
 
 /**
  * 解析「書卷 章:節」格式，例如：
- *   詩篇 23:1 ／ 以斯帖記 4:14 下 ／ 馬可福音 4:39 下（節錄） ／ 約翰福音 3:16-17 ／ 馬可福音 4:35-41 ／ 詩篇 23:1、4
+ *   詩篇 23:1 ／ 以斯帖記 4:14b ／ 以斯帖記 4:14 下 ／ 馬可福音 4:39 下（節錄） ／ 約翰福音 3:16-17 ／ 馬可福音 4:35-41 ／ 詩篇 23:1、4
  * 檢查書名存在、章數不超過該卷。節數上限不檢查（需逐章節數表，交由教會審稿者核對）。
  */
 export function parseReference(input: string): ReferenceResult {
