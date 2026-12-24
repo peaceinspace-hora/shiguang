@@ -20,6 +20,7 @@ type Ctx = CanvasRenderingContext2D
 type Pt = [number, number]
 
 export function storm288(ctx: MotionContext): MotionController | null {
+  if (ctx.art.assetVersion === 5) return paintedSea(ctx)
   const image = ctx.baseImage
   if (!image || !image.complete || !image.naturalWidth) return null
   const scene = ctx.windowEl.closest('.sg-scene') as HTMLElement | null
@@ -202,5 +203,70 @@ export function storm288(ctx: MotionContext): MotionController | null {
       canvases.splice(0).forEach((c) => c.remove()); offscreen.length = 0
       scene?.classList.remove('sg-seascape')
     },
+  }
+}
+
+// v5 的人物、手、船舷和纜繩屬同一浮層。光冠和船共用相位。
+function paintedSea(ctx: MotionContext): MotionController | null {
+  if (ctx.reduced || typeof Element.prototype.animate !== 'function') return null
+  const anims: Animation[] = []
+  const bind = (key: string, origin: string, fn: (a:number, wind:number, t:number) => Keyframe) => {
+    const el = ctx.layers.get(key)
+    if (!el) return
+    el.style.transformOrigin = origin
+    const frames = Array.from({length:97}, (_,i)=>{
+      const t = (i%96)/96
+      const wind = .5+.5*cos(t*tau)
+      return fn(t*tau,wind,t)
+    })
+    anims.push(el.animate(frames,{duration:12000,iterations:Infinity,easing:'linear'}))
+  }
+  const hull = (a:number,w:number) => ({
+    rotate:sin(a*3)*(.1+.81*w)+'deg', translate:'0 '+cos(3*a)*(.13+.74*w)+'%'
+  })
+  bind('relief:mid','50% 71%',hull)
+  bind('extra:crown','50% 71%',(a,w)=>({...hull(a,w),opacity:.98-.46*w}))
+  bind('extra:stars','50% 25%',(a,w)=>({opacity:.95-.78*w,scale:String(1+.067*w)}))
+  bind('relief:near','50% 94%',(a,w)=>({
+    scale:'1 '+(.27+.79*w+.115*w*sin(4*a)), translate:(.21+1.84*w)*cos(4*a)+'% '+(1-w)*.36+'%'
+  }))
+  bind('extra:spray','50% 86%',(a,w,t)=>{
+    const q = (t*4)%1
+    return {translate:4*q+'% '+(2.3-20*q*(1-q))+'%',opacity:w*w*sin(q*PI)}
+  })
+  bind('extra:water','50% 92%',(a,w)=>({
+    opacity:pow(1-w,2)*(.53+.22*sin(a*4)),scale:(1+.12*cos(a*2))+' 1'
+  }))
+  // 僅髮尾和左側迎風袖緣受風。衣袖往手腕逐漸固定，船舷和手掌留在原圖。
+  const body = ctx.layers.get('relief:mid')
+  const image = body?.querySelector('img')
+  const clear: Array<()=>void> = []
+  if (body && image?.naturalWidth) {
+    const previous = image.style.clipPath
+    const alpha = body.style.getPropertyValue('--sg-alpha')
+    body.style.setProperty('--sg-alpha','linear-gradient(transparent,transparent)')
+    image.style.clipPath = 'polygon(0 0,100% 0,100% 100%,0 100%,0 62%,24.8% 62%,24.8% 33%,0 33%,0 32.4%,28.6% 32.4%,28.6% 16%,0 16%)'
+    clear.push(()=>{image.style.clipPath=previous;body.style.setProperty('--sg-alpha',alpha)})
+    for (const lock of [true,false]) {
+      const edge = image.cloneNode(false) as HTMLImageElement
+      Object.assign(edge.style, {
+        position:'absolute',inset:'0',
+        clipPath:lock?'inset(16% 71.1% 67.6% 18%)':'inset(33% 74.9% 34% 0)',
+        transformOrigin:lock?'28.6% 25%':'24.8% 46%',
+      })
+      if (!lock) edge.style.maskImage='linear-gradient(black 62.4%,transparent 65.8%)'
+      body.prepend(edge)
+      clear.push(()=>edge.remove())
+      anims.push(edge.animate(Array.from({length:97},(_,i)=>{
+        const a=(i%96)*tau/96
+        const w=.5+.5*cos(a)
+        const d=lock?4.2*sin(6*a)+1.2*sin(11*a):1.35*sin(4*a+.7)+.4*sin(7*a)
+        return {transform:'skewY('+(d*(.07+.93*w))+'deg)'}
+      }),{duration:12000,iterations:Infinity,easing:'linear'}))
+    }
+  }
+  return {
+    pause:()=>anims.forEach(a=>a.pause()),resume:()=>anims.forEach(a=>a.play()),
+    destroy:()=>{for(const a of anims)a.cancel();anims.length=0;clear.splice(0).forEach(f=>f())},
   }
 }

@@ -287,6 +287,11 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
     const layers = new Map<string, HTMLElement>()
     const baseUrl = urlFor(assetBase, art, art.base.src)
 
+    // 下角有金色翼飾，較長的一行小字需保留安全距離。
+    if (card.cardId === '030' && art.assetVersion === 4) {
+      const caption = copy.querySelector('span')
+      if (caption) caption.style.fontSize='calc(3.62cqw * var(--sg-fit, 1))'
+    }
     // base
     const base = makeImgLayer(baseUrl, 'base', 'base film')
     windowEl.prepend(base.box)
@@ -315,6 +320,12 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
         layer.style.backgroundSize = '100% 100%'
         layer.style.clipPath = polygonCss(r.clip)
       } else continue
+      if (r.depth === 'mid' && ((card.cardId === '288' && art.assetVersion === 5) ||
+          (card.cardId === '031' && art.assetVersion === 4))) {
+        // 馬耳與手指保留至畫布邊緣，略微下移以避開卡框頂飾。
+        wrap.style.transform = 'translateZ(18px) translateY(2.3%)'
+        layer.style.maskImage = 'linear-gradient(to right,transparent,black 5%,black 97%,transparent),linear-gradient(transparent,black 2%,black 89.6%,transparent 95%)'
+      }
       wrap.append(layer)
       depth.prepend(wrap)
       layers.set(`relief:${r.id}`, layer)
@@ -327,6 +338,23 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
     const extras: ExtraLayer[] = motionDef && (motionDef.kind === 'layers' || motionDef.kind === 'custom') ? motionDef.extras ?? [] : []
     for (const ex of extras) {
       const wrap = el('div', `sg-extra depth-${ex.depth ?? 'mid'} blend-${ex.blend ?? 'normal'}`)
+      // 這兩版的光效依人物輪廓對位，和對應浮層共用深度，包含減少動態模式。
+      if (card.cardId === '027' && art.assetVersion === 5 && ex.id === 'forefire')
+        wrap.style.transform = 'translateZ(26px)'
+      if ((card.cardId === '027' && art.assetVersion === 5 && ex.id === 'tongues') ||
+          (card.cardId === '032' && art.assetVersion === 6 && ex.id.startsWith('wings-')))
+        wrap.style.transform = 'translateZ(18px)'
+      if ((card.cardId === '213' && art.assetVersion === 3 && ex.id.startsWith('gems-')) ||
+          (card.cardId === '020' && art.assetVersion === 5 && ex.depth === 'mid'))
+        wrap.style.transform = 'translateZ(18px)'
+      const painted = (card.cardId === '288' && art.assetVersion === 5) ||
+        (card.cardId === '212' && art.assetVersion === 3) ||
+        (['028','029','030','031','211'].includes(card.cardId) && art.assetVersion === 4)
+      if (painted && ex.depth !== 'base') {
+        wrap.style.transform = ex.depth === 'near' ? 'translateZ(26px)' : 'translateZ(18px)'
+        if (ex.id === 'crown') wrap.style.transform += ' translateY(2.3%)'
+        if (ex.id !== 'mantle') wrap.style.maskImage = 'linear-gradient(transparent,black 4%,black 93%,transparent)'
+      }
       const isFlow = flowTargets.has(`extra:${ex.id}`)
       if (isFlow) wrap.classList.add('flow')
       const url = urlFor(assetBase, art, ex.src)
@@ -344,7 +372,9 @@ export function renderCard(container: HTMLElement, card: Card, opts: RenderOptio
       }
       wrap.append(layer)
       layers.set(`extra:${ex.id}`, layer)
-      if (ex.depth === 'base') windowEl.append(wrap); else depth.insertBefore(wrap, glints)
+      if (painted && ex.id === 'crown') depth.insertBefore(wrap,depth.querySelector('.sg-relief.mid'))
+      else if (ex.depth === 'base') windowEl.append(wrap)
+      else depth.insertBefore(wrap, glints)
     }
 
     await Promise.all(jobs)

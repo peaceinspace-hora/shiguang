@@ -238,3 +238,44 @@
 @media (pointer: coarse) {
   .sg-plane[data-rank="2"] { --foil: none }
 }
+
+/* v27 經典史詩。觸控版沒有顆粒遮罩，降低底圖的整面反光，輪廓只套單一透明度遮罩。 */
+@media (pointer: coarse) {
+  .sg-scene:is(
+    [data-card-id="022"],
+    [data-card-id="033"],
+    [data-card-id="034"],
+    [data-card-id="041"],
+    [data-card-id="043"],
+    [data-card-id="161"],
+    [data-card-id="162"],
+    [data-card-id="214"],
+    [data-card-id="218"],
+    [data-card-id="219"],
+    [data-card-id="221"],
+    [data-card-id="222"],
+    [data-card-id="223"],
+    [data-card-id="224"]
+  ) .sg-plane[data-rank="2"] {
+    --amount: .14; --subject: .105; --edge: .69; --base: .34;
+  }
+  .sg-scene:is(
+    [data-card-id="022"],
+    [data-card-id="033"],
+    [data-card-id="034"],
+    [data-card-id="041"],
+    [data-card-id="043"],
+    [data-card-id="161"],
+    [data-card-id="162"],
+    [data-card-id="214"],
+    [data-card-id="218"],
+    [data-card-id="219"],
+    [data-card-id="221"],
+    [data-card-id="222"],
+    [data-card-id="223"],
+    [data-card-id="224"]
+  ) .sg-plane[data-rank="2"] .sg-layer.film.alpha::before {
+    -webkit-mask-image: var(--sg-alpha); mask-image: var(--sg-alpha);
+    -webkit-mask-composite: source-over; mask-composite: add;
+  }
+}

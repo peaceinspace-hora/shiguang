@@ -1,12 +1,4 @@
 {
   "_說明": "本專案對 Codex manifest 的覆寫，只在 sync:art 接入網站時套用；Codex 的 manifest 檔本身不改。Codex 之後若在 manifest 內直接採用同樣設定，請刪除對應項目。",
-  "cards": {
-    "288": {
-      "motion": {
-        "kind": "custom",
-        "module": "storm-288",
-        "brief": "海浪由翻湧漸緩並化為平靜波紋、木船輕微起伏、耶穌衣袍與髮絲隨風飄動、雲層緩慢散開透出微光（Claude Code 以 canvas 模組實作，移植自 04_DEMO 的 classic 動畫；取代 manifest 暫用的 bob/flow，後者在 clip 圖層上會出現接縫）"
-      }
-    }
-  }
+  "cards": {}
 }
